@@ -1,0 +1,59 @@
+rules_version = '2';
+// Flota i spotkania – reguły dostępu do bazy.
+// Dostęp mają tylko zalogowani pracownicy, którzy mają aktywny wpis w kolekcji staff.
+// Pracowników dodaje i usuwa wyłącznie administrator. PIN-y kart nie są zapisywane w bazie.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function staffDoc(id) { return /databases/$(database)/documents/staff/$(id); }
+    function member() {
+      return signedIn() && exists(staffDoc(request.auth.uid))
+        && get(staffDoc(request.auth.uid)).data.get('removed', false) != true;
+    }
+    function admin() { return member() && get(staffDoc(request.auth.uid)).data.get('admin', false) == true; }
+
+    // Czy aplikacja ma już administratora (czytane przed zalogowaniem, bez danych osobowych).
+    match /meta/setup {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.admin == request.auth.uid
+        && getAfter(staffDoc(request.auth.uid)).data.admin == true;
+      allow update, delete: if false;
+    }
+
+    // Lista pracowników. Pierwsze konto (administrator) zakłada się razem z meta/setup.
+    match /staff/{sid} {
+      allow read: if member();
+      allow create: if admin()
+        || (sid == request.auth.uid
+            && request.resource.data.admin == true
+            && !exists(/databases/$(database)/documents/meta/setup)
+            && getAfter(/databases/$(database)/documents/meta/setup).data.admin == request.auth.uid);
+      allow update: if admin();
+      allow delete: if false;
+    }
+
+    // Wspólne dane firmy: pojazdy, tankowania, notatki.
+    match /data/{rest=**} {
+      allow read, write: if member();
+    }
+
+    // Terminarz zespołu.
+    match /tm/{sid}/meetings/{mid} {
+      allow read, write: if member();
+    }
+
+    // Zdjęcia (kwity, dowody rejestracyjne, polisy).
+    match /files/{fid} {
+      allow read: if member();
+      allow create: if member() && request.resource.data.by == request.auth.uid
+        && request.resource.data.data is string && request.resource.data.data.size() < 950000;
+      allow delete: if member();
+      allow update: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

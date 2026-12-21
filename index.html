@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flota i spotkania</title>
+<meta name="claude:search" content="Aplikacja dla kierowcy auta służbowego: rejestr tankowań z przebiegiem i litrami, rodzaj paliwa w profilu, podgląd PIN-u karty flotowej i MPK pracownika kilka profili kierowców i pojazdów wybieranych przy tankowaniu oraz wspólny tygodniowy plan spotkań zespołu z klientami od poniedziałku do piątku, z wierszem dla każdego pracownika. Wygląda jak formularz z listą wpisów i kolumnami dni tygodnia, z kartą flotową w profilu. Po zapisie tankowania pokazuje duże dane do terminala stacji: PIN, przebieg i MPK. Liczy spalanie, litry i kilometry w miesiącu oraz eksportuje CSV oraz kalendarz .ics. Inne nazwy: dziennik tankowań, kilometrówka, fleet card, kalendarz wizyt handlowca.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e6e5e2,#111213);--ink:light-dark(#1b1c1e,#ecebe8);--mut:light-dark(#5c5d60,#a3a4a6);--line:light-dark(#c9c8c4,#333538);--brown:light-dark(#8e9296,#a9adb1);--acc:light-dark(#c8232c,#e5484d);--card:light-dark(#f6f6f4,#1c1d1f);--felt:light-dark(rgb(0 0 0/.035),rgb(255 255 255/.025))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-ui=light]{color-scheme:light}:root[data-ui=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg) repeating-linear-gradient(45deg,var(--felt) 0 1px,transparent 1px 3px);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;padding:0 16px;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>try{document.documentElement.dataset.ui=localStorage.getItem('fm.theme')||'dark'}catch(e){document.documentElement.dataset.ui='dark'}</script>
+</head>
+<body>
+
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;padding-top:8px;padding-bottom:8px;overflow-x:auto}
+nav a{flex:none;text-decoration:none;color:var(--ink);font-weight:600;padding:10px 16px;border-radius:999px;min-height:44px;display:flex;align-items:center}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+main{padding:28px 0 60px}
+section[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:clamp(26px,3.4vw,34px);font-weight:800;margin-bottom:16px}
+h3{font-size:20px;font-weight:800;margin:0 0 12px}
+form.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+label.chk{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:400;min-height:44px}
+label.chk input{width:22px;height:22px;accent-color:var(--acc)}
+input,select,textarea{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);min-height:44px;width:100%}
+textarea{min-height:70px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.err{color:var(--acc);font-size:14px;font-weight:600;min-height:1em;margin:0}
+.hint{font-size:13px;color:var(--mut);margin:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.stat{border-top:4px solid var(--brown);padding-top:8px}
+.stat b{display:block;font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:14px;color:var(--mut)}
+.stat .sh{display:none}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:8px 8px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right}
+.empty{padding:22px;border:1.5px dashed var(--line);border-radius:14px;color:var(--mut)}
+.bar{height:8px;background:var(--brown);border-radius:4px;margin-top:4px}
+</style>
+<nav><div class="wrap scroll">
+  <b class="brand">Flota</b>
+  <div class="tabs" role="navigation" aria-label="Widoki"><a href="#terminarz" data-v="terminarz"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Terminarz</span></a><a href="#tankowanie" data-v="tankowanie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 20h12M7.5 7h5v4h-5zM15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg><span>Tankowanie</span></a><a href="#profil" data-v="profil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.3-6 8-6s6.8 2 8 6"/></svg><span>Profile</span></a></div>
+  <button type="button" id="themeBtn" class="sm" aria-pressed="false">Jasny motyw</button>
+  <span id="who" hidden><span id="whoName"></span><button type="button" id="logout" class="sm">Wyloguj</button></span>
+</div></nav>
+
+<main class="wrap">
+
+<style>
+#v-tankowanie>.grid{grid-template-columns:minmax(0,520px)}
+#fDlg{position:fixed;inset:0;z-index:25;background:rgb(12 12 13/.6);display:grid;place-items:center;padding:16px}
+#fDlg[hidden]{display:none}
+#fDlg .pan{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(980px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 50px rgb(0 0 0/.35)}
+#fDlg .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+#fDlg .hd h2{margin:0}
+@media(max-width:640px){#fList .scroll{overflow:visible}#fList thead{display:none}#fList table,#fList tbody{display:block}
+#fList tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+#fList td{display:block;border:0;padding:0;text-align:left}
+#fList td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--mut)}
+#fList td:first-child,#fList td:nth-child(5),#fList td:last-child{grid-column:1/-1}
+#fList td:nth-child(5):empty{display:none}#fList td:last-child .acts{justify-content:flex-start!important}}
+#fX{min-height:40px;width:40px;padding:0;border-width:1px;font-size:20px}
+</style>
+<section id="v-tankowanie">
+  <div class="grid">
+    <form class="box" id="fForm" novalidate>
+      <h3 id="fTitle">Nowe tankowanie</h3>
+      <div class="two">
+        <label>Pracownik<select id="fDrv"></select></label>
+        <label>Pojazd<select id="fVeh"></select></label>
+      </div>
+      <p class="hint" id="fDefHint"></p>
+      <div class="two">
+        <label>Data<input type="date" id="fDate" required></label>
+        <label>Przebieg (km)<input type="number" id="fKm" inputmode="numeric" min="0" step="1" required></label>
+      </div>
+      <p class="hint" id="fKmHint"></p>
+      <label>Litry<input type="number" id="fL" inputmode="decimal" min="0" step="0.01" required></label>
+      <p class="hint" id="fFuelHint"></p>
+      <div class="chks"><label class="chk"><input type="checkbox" id="fFull" checked> Do pełna</label><label class="chk"><input type="checkbox" id="fWash"> Myjnia (pobrany bilet)</label></div>
+      <p class="err" id="fErr"></p>
+      <div class="acts"><button class="pri" type="submit" id="fSave">Zapisz tankowanie</button><button type="button" id="fHistGo">Tankowania</button><button type="button" id="fCancel" hidden>Anuluj edycję</button></div>
+    </form>
+  </div>
+  <div id="fDlg" hidden role="dialog" aria-modal="true" aria-labelledby="fDlgT">
+    <div class="pan">
+      <div class="hd"><h2 id="fDlgT">Tankowania</h2><button type="button" id="fX" aria-label="Zamknij">×</button></div>
+      <div class="two" style="max-width:640px;margin-bottom:16px">
+        <label>Pracownik<select id="fFD"></select></label>
+        <label>Pojazd<select id="fFV"></select></label>
+      </div>
+      <div class="stats" id="fStats"></div>
+      <div class="acts" style="margin:0 0 14px">
+        <button type="button" id="fTermBtn">Dane do terminala</button>
+        <button type="button" id="fCsv">Eksport CSV</button>
+      </div>
+      <div id="fMonths"></div>
+      <label style="max-width:320px;margin:16px 0 10px">Szukaj<input id="fQ" placeholder="data, notatka, miesiąc…"></label>
+      <div id="fList"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.wkbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.wkbar h2{margin:0}
+.wkbar .acts{align-items:center}
+#wkLbl{font-weight:800;font-size:18px;min-width:12ch;text-align:center}
+.week{display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));gap:10px;margin-bottom:26px}
+.dcol{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:180px}
+.dcol.today{border:2px solid var(--acc)}
+.dcol.wkend{background:transparent;border-style:dashed}
+.dh{display:flex;justify-content:space-between;align-items:baseline;gap:6px;border-bottom:2px solid var(--ink);padding-bottom:6px}
+.dh b{font-size:16px;font-weight:800}
+.dh span{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.dcol.today .dh{border-color:var(--acc)}
+.mt{border-left:4px solid var(--brown);background:var(--bg);border-radius:8px;padding:8px 8px 8px 10px;display:grid;gap:2px}
+.mt .h{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.mt .c{font-weight:800;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.mt .d{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.mt.done{opacity:.55}.mt.done .c{text-decoration:line-through}
+.mt .acts{gap:4px;margin-top:4px}
+.mt .acts button{min-height:34px;padding:0 8px;font-size:13px;border-width:1px}
+.add{margin-top:auto;border-style:dashed;min-height:40px;font-size:14px}
+.free{font-size:13px;color:var(--mut);margin:0}
+#mDlg{position:fixed;inset:0;z-index:25;background:rgb(12 12 13/.6);display:grid;place-items:center;padding:16px}
+#mDlg[hidden]{display:none}
+#mList{--cols:5}
+.tnote[hidden]{display:none}
+.wkgo{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.wkgo input{width:auto}
+.tnote{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:10px 12px;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px}
+.tscroll{overflow-x:auto;margin-bottom:22px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.tgrid{display:grid;grid-template-columns:minmax(130px,180px) repeat(var(--cols),minmax(160px,1fr));min-width:calc(180px + var(--cols)*160px)}
+.tgrid>div{border-bottom:1px solid var(--line);border-left:1px solid var(--line);padding:8px;min-height:64px;display:flex;flex-direction:column;gap:6px}
+.tgrid .hd{min-height:0;background:var(--bg);font-size:14px;position:sticky;top:0}
+.tgrid .hd b{font-weight:800}.tgrid .hd span{color:var(--mut);font-size:13px}
+.tgrid .hd.today{box-shadow:inset 0 -3px 0 var(--acc)}
+.tgrid .nm{border-left:0;position:sticky;left:0;background:var(--card);z-index:1;font-weight:800;font-size:15px;line-height:1.2;justify-content:center}
+.tgrid .nm small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.tgrid .me{background:color-mix(in srgb,var(--acc) 7%,var(--card))}
+.tgrid .nm.me{box-shadow:inset 4px 0 0 var(--acc)}
+.tgrid .cell.today{background:color-mix(in srgb,var(--acc) 4%,transparent)}
+.chip{all:unset;cursor:pointer;display:block;border-left:4px solid var(--brown);background:var(--bg);border-radius:6px;padding:5px 7px;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+.chip b{font-variant-numeric:tabular-nums;margin-right:4px}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.navbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none}
+.navbtn::before{content:"";width:14px;height:14px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--acc);box-shadow:inset 0 0 0 4px var(--ink)}
+.inv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--brown);border-radius:10px;margin-bottom:8px}
+.inv.late{border-left-color:var(--acc)}
+.inv b{font-size:17px}.inv span{color:var(--mut);font-size:14px}
+.inv em{font-style:normal;font-weight:800;align-self:center;white-space:nowrap}
+.inv.late em{color:var(--acc)}
+.chks{display:flex;flex-wrap:wrap;gap:0 28px}
+.ac{position:relative}
+.acl{position:absolute;left:0;right:0;top:100%;z-index:6;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px rgb(0 0 0/.18);max-height:264px;overflow:auto}
+.aco{display:block;padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
+.aco:last-child{border-bottom:0}
+.aco b{display:block;font-weight:700}
+.aco small{display:block;font-size:13px;color:var(--mut)}
+.aco mark{background:color-mix(in srgb,var(--acc) 22%,transparent);color:inherit;border-radius:3px}
+.aco[aria-selected=true],.aco:hover{background:var(--bg)}
+.chip .by{display:block;font-size:11px;font-weight:700;color:var(--acc);text-transform:none}
+.chip .tm{display:block;font-weight:800;font-variant-numeric:tabular-nums;font-size:12px}
+.chip .cl{display:block;font-weight:700;font-size:14px;line-height:1.25}
+.chip .pl{display:block;font-size:12px;color:var(--mut);line-height:1.35}
+.chip .pl i{font-style:normal;color:var(--ink);opacity:.7}
+.chip .nt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;margin-top:3px;padding-top:3px;border-top:1px dashed var(--line)}
+.chip.done{text-decoration:none}.chip.done .cl{text-decoration:line-through}
+.chip.mine{border-left-color:var(--acc)}
+.chip.done{opacity:.55}
+.chip:focus-visible{outline:3px solid var(--acc)}
+.cell .plus{min-height:32px;padding:0 8px;font-size:13px;border-style:dashed;border-width:1px;margin-top:auto;align-self:flex-start}
+#mForm{width:min(560px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 50px rgb(0 0 0/.35)}
+#mForm .hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#mForm .hd h3{margin:0}
+#mX{min-height:40px;width:40px;padding:0;border-width:1px;font-size:20px}
+@media(max-width:900px){.week{grid-template-columns:minmax(0,1fr)}.dcol{min-height:0}}
+</style>
+<section id="v-terminarz" hidden>
+  <div class="wkbar">
+    <h2>Plan tygodnia</h2>
+    <div class="acts">
+      <button type="button" id="wkPrev" aria-label="Poprzedni tydzień">‹</button>
+      <span id="wkLbl"></span>
+      <button type="button" id="wkNext" aria-label="Następny tydzień">›</button>
+      <button type="button" id="wkNow">Ten tydzień</button>
+      <label class="wkgo">Przejdź do daty<input type="date" id="wkGo"></label>
+    </div>
+  </div>
+  <div class="stats" id="mStats"></div>
+  <div class="tnote" id="mNote2" hidden></div>
+  <div class="tscroll"><div class="tgrid" id="mList"></div></div>
+  <div class="acts" style="margin:-10px 0 26px"><button type="button" id="mIcs">Eksport do kalendarza (.ics)</button></div>
+  <div id="mDlg" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <form class="box" id="mForm" novalidate>
+      <div class="hd"><h3 id="mTitle">Dodaj spotkanie</h3><button type="button" id="mX" aria-label="Zamknij">×</button></div>
+      <label id="mAssL" hidden>Pracownik (dla kogo)<select id="mAss"></select></label>
+      <div class="ac">
+        <label>Klient<input id="mCli" required placeholder="zacznij pisać – podpowiem klientów" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="mCliAc" aria-expanded="false"></label>
+        <div id="mCliAc" class="acl" role="listbox" aria-label="Podpowiedzi klientów" hidden></div>
+      </div>
+      <datalist id="mCliList"></datalist><datalist id="mCityList"></datalist>
+      <p class="hint" id="mCliHint" hidden></p>
+      <div class="two">
+        <label>Data<input type="date" id="mDate" required></label>
+        <label>Godzina<input type="time" id="mTime" required></label>
+      </div>
+      <div class="two">
+        <label>Czas trwania<select id="mDur"><option value="30">30 min</option><option value="60" selected>1 godz.</option><option value="90">1,5 godz.</option><option value="120">2 godz.</option><option value="240">4 godz.</option></select></label>
+        <label>Kontakt<input id="mTel" placeholder="osoba / telefon"></label>
+      </div>
+      <label>Rezerwacja pojazdu<select id="mVeh"></select></label>
+      <p class="hint" id="mVehHint"></p>
+      <div class="two">
+        <label>Miejscowość<input id="mCity" list="mCityList" autocomplete="off" placeholder="np. Kraków"></label>
+        <label>Adres<input id="mPlace" placeholder="ulica lub online"></label>
+      </div>
+      <div class="nav" id="mNav" hidden><a id="mNavA" class="navbtn" target="_blank" rel="noopener">Wyznacz trasę w Google Maps</a><span class="hint" id="mNavT"></span></div>
+      <label>Temat<input id="mTopic" placeholder="np. prezentacja oferty"></label>
+      <label>Notatki<textarea id="mNote"></textarea></label>
+      <p class="hint" id="mWho" hidden></p>
+      <p class="err" id="mErr"></p>
+      <div class="acts"><button class="pri" type="submit" id="mSave">Dodaj do terminarza</button><button type="button" id="mDone" hidden>Oznacz jako odbyte</button><button type="button" id="mDel" hidden>Usuń</button><button type="button" id="mCancel">Anuluj</button></div>
+    </form>
+  </div>
+</section>
+
+<style>
+.pc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:start}
+.pc.on{border:2px solid var(--acc)}
+.pc .n{font-weight:800;font-size:18px;line-height:1.2}
+.pc .d{font-size:14px;color:var(--mut)}
+.pc .d.warn{color:var(--acc);font-weight:700}
+.pc .tag{font-size:12px;font-weight:700;color:#fff;background:var(--acc);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.pc .acts{grid-column:1/-1;gap:6px}
+.pc .acts button{min-height:36px;padding:0 10px;font-size:14px;border-width:1px}
+.dlg{position:fixed;inset:0;z-index:25;background:rgb(12 12 13/.6);display:grid;place-items:center;padding:16px}
+.dlg[hidden]{display:none}
+.dlg form{width:min(560px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 50px rgb(0 0 0/.35)}
+.dlg .hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dlg .hd h3{margin:0}
+.dlg .x{min-height:40px;width:40px;padding:0;border-width:1px;font-size:20px}
+</style>
+<style>
+.fcard{background:#1b1c1e;color:#f2f6ef;border-radius:18px;padding:22px;position:relative;overflow:hidden;box-shadow:0 14px 30px rgb(0 0 0/.18);aspect-ratio:1.586;display:flex;flex-direction:column;justify-content:space-between}
+.fcard::after{content:"";position:absolute;right:-40px;top:-60px;width:220px;height:220px;border-radius:50%;border:18px solid #c9ccce;opacity:.35;box-shadow:inset 0 0 0 3px #8e9296}
+.fcard .t{font-size:13px;color:#a3a4a6;position:relative;z-index:1}
+.fcard .plate{font-size:clamp(26px,4vw,34px);font-weight:800;letter-spacing:.04em;position:relative;z-index:1}
+.fcard .row{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:flex-end;position:relative;z-index:1}
+.fcard .k{font-size:12px;color:#a3a4a6;display:block}
+.fcard .v{font-size:18px;font-weight:600}
+#pinV{font-size:26px;font-weight:800;letter-spacing:.25em;font-variant-numeric:tabular-nums}
+#pinBtn{border-color:#f2f6ef;color:#f2f6ef;min-height:40px;margin-left:auto}
+.fcard{margin-bottom:16px;max-width:440px}
+</style>
+<section id="v-profil" hidden>
+  <div class="grid">
+    <div>
+      <div class="wkbar"><h2>Pracownicy</h2><button type="button" class="pri" id="dNew">+ Pracownik</button></div>
+      <div id="dList"></div>
+      <div class="wkbar" style="margin-top:28px"><h2>Pojazdy i karty</h2><button type="button" class="pri" id="vNew">+ Pojazd</button></div>
+      <div id="vList"></div>
+    </div>
+    <div>
+    <div class="fcard" aria-label="Karta flotowa">
+      <div class="t">Karta flotowa <span id="cNo"></span><span id="cCar"></span></div>
+      <div class="plate" id="cPlate">— — —</div>
+      <div class="row">
+                <div><span class="k">Przebieg</span><span class="v" id="cKm">—</span></div>
+        <div><span class="k">Przegląd</span><span class="v" id="cInsp">—</span></div>
+        <div><span class="k">PIN</span><span id="pinV">••••</span></div>
+        <button id="pinBtn" class="sm" type="button">Pokaż PIN</button>
+      </div>
+    </div>
+      <p class="hint" id="sync" style="margin:0 0 8px">Łączenie z zapisem danych…</p>
+      <p class="hint">PIN-y kart zostają wyłącznie w tej przeglądarce na tym urządzeniu: nie trafiają do wspólnego zapisu danych ani na inne urządzenia.</p>
+    </div>
+  </div>
+  <div id="dDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <form class="box" id="dForm" novalidate>
+      <div class="hd"><h3 id="dTitle">Nowy pracownik</h3><button type="button" class="x" id="dX" aria-label="Zamknij">×</button></div>
+      <label>Imię i nazwisko<input id="dName"></label>
+      <label>MPK (miejsce powstawania kosztów)<input id="dMpk" placeholder="np. 4501-200"></label>
+      <div id="dPassBox" hidden>
+        <div class="two" id="dPassF">
+          <label>Hasło do logowania<input type="password" id="dPass" autocomplete="new-password"></label>
+          <label>Powtórz hasło<input type="password" id="dPass2" autocomplete="new-password"></label>
+        </div>
+        <p class="hint" id="dPassHint"></p>
+        <label class="chk"><input type="checkbox" id="dAdm"> Administrator (dodaje i usuwa pracowników)</label>
+      </div>
+      <p class="err" id="dErr"></p>
+      <div class="acts"><button class="pri" type="submit" id="dSave">Zapisz pracownika</button><button type="button" id="dCancel">Anuluj</button></div>
+    </form>
+  </div>
+  <div id="vDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="vTitle">
+    <form class="box" id="vForm" novalidate>
+      <div class="hd"><h3 id="vTitle">Nowy pojazd</h3><button type="button" class="x" id="vX" aria-label="Zamknij">×</button></div>
+      <div class="two">
+        <label>Nr rejestracyjny<input id="vPlate" placeholder="KR 12345" style="text-transform:uppercase"></label>
+        <label>Pojazd<input id="vCar" placeholder="np. Skoda Octavia"></label>
+      </div>
+      <div class="two">
+        <label>Rodzaj paliwa<select id="vFuel"><option>ON</option><option>Pb95</option><option>Pb98</option><option>LPG</option><option>Prąd (kWh)</option></select></label>
+        <label>Aktualny przebieg (km)<input type="number" id="vKm0" inputmode="numeric" min="0"></label>
+      </div>
+      <label>Termin przeglądu technicznego<input type="date" id="vInsp"></label>
+      <div class="att" id="vAttBox">
+        <div class="ah"><b>Dowód rejestracyjny</b><label class="up">+ Zdjęcie<input type="file" accept="image/*" multiple data-att="reg"></label></div>
+        <div class="thumbs" id="vAtt-reg"></div>
+        <div class="ah"><b>Polisa ubezpieczeniowa</b><label class="up">+ Zdjęcie<input type="file" accept="image/*" multiple data-att="pol"></label></div>
+        <div class="thumbs" id="vAtt-pol"></div>
+        <p class="hint" id="vAttHint"></p>
+      </div>
+      <div class="two">
+        <label>Karta flotowa – ostatnie 4 cyfry<input id="vCard" inputmode="numeric" maxlength="4"></label>
+        <label>PIN karty<input type="password" id="vPin" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="zapisany tylko tutaj"></label>
+      </div>
+      <p class="hint">Przebieg aktualizuje się sam przy każdym tankowaniu tego pojazdu.</p>
+      <p class="hint" id="vPinHint"></p>
+      <p class="err" id="vErr"></p>
+      <div class="acts"><button class="pri" type="submit">Zapisz pojazd</button><button type="button" id="vCancel">Anuluj</button><button type="button" id="vPinDel" hidden>Usuń PIN z urządzenia</button></div>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<style>
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:40;max-width:calc(100% - 32px)}
+#toast[hidden]{display:none}
+#toast button{border-color:var(--bg);color:var(--bg);min-height:36px}
+</style>
+<style>
+#term{position:fixed;inset:0;z-index:30;background:rgb(12 12 13/.72);display:grid;place-items:center;padding:16px}
+#term[hidden]{display:none}
+#term .pan{background:#1b1c1e;color:#f2f6ef;border-radius:20px;padding:22px;width:min(460px,100%);box-shadow:0 20px 50px rgb(0 0 0/.4);max-height:100%;overflow:auto}
+#term h3{font-size:22px;margin:0 0 4px}
+#term .sub{color:#a3a4a6;font-size:14px;margin:0 0 16px}
+#term .ln{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;background:#111213;border:1.5px solid #3a3c3f;border-radius:12px;padding:12px 14px;margin-bottom:10px}
+#term .ln span{font-size:14px;color:#a3a4a6;display:block}
+#term .ln b{font-size:clamp(30px,8vw,40px);font-weight:800;letter-spacing:.08em;font-variant-numeric:tabular-nums;line-height:1.1;color:#fff;overflow-wrap:anywhere}
+#term .ln b.miss{font-size:16px;letter-spacing:0;color:var(--acc);font-weight:600}
+#term .ln button{border-color:#f2f6ef;color:#f2f6ef}
+#term .ft{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#term .ft .pri{flex:1}
+#term .ft button:not(.pri){border-color:#f2f6ef;color:#f2f6ef}
+</style>
+<div id="term" hidden role="dialog" aria-modal="true" aria-labelledby="tH">
+  <div class="pan">
+    <h3 id="tH">Dane do terminala</h3>
+    <p class="sub" id="tSub"></p>
+    <div id="tRows"></div>
+    <div class="att" id="tAttBox" hidden>
+      <div class="ah"><b>Kwit / paragon</b><span class="acts" style="gap:6px"><label class="up">Zrób zdjęcie<input type="file" accept="image/*" capture="environment"></label><label class="up">Z galerii<input type="file" accept="image/*" multiple></label></span></div>
+      <div class="thumbs" id="tAttList"></div>
+      <p class="hint" id="tAttHint"></p>
+    </div>
+    <label class="tnote" id="tNoteBox" hidden>Notatka<textarea id="tNote" rows="2" placeholder="np. nr paragonu, uwagi"></textarea><span class="hint" id="tNoteHint"></span></label>
+    <div class="ft"><button class="pri" type="button" id="tDone">Gotowe</button><button type="button" id="tProf" hidden>Uzupełnij profil</button></div>
+  </div>
+</div>
+<style>
+.tnote{margin-top:10px}
+.tnote textarea{width:100%;resize:vertical;font:inherit}
+.att{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+.ah{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ah b{font-size:15px}
+.up{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--ink);border-radius:10px;font-weight:600;font-size:14px;cursor:pointer}
+.up input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.up:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px}
+.thumbs:empty::after{content:"brak zdjęć";font-size:13px;color:var(--mut)}
+.th{position:relative;width:84px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.th button.v{all:unset;cursor:pointer;display:block;width:100%;height:100%}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th button.rm{position:absolute;top:2px;right:2px;min-height:24px;width:24px;padding:0;border-radius:50%;background:rgb(0 0 0/.65);color:#fff;border:0;font-size:14px;line-height:1}
+.docs{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.docs button{min-height:34px;padding:0 10px;font-size:13px;border-width:1px}
+#viewer{position:fixed;inset:0;z-index:45;background:rgb(8 8 9/.92);display:grid;grid-template-rows:auto minmax(0,1fr) auto;color:#f2f6ef}
+#viewer[hidden]{display:none}
+#viewer .vt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px}
+#viewer .vt button,#viewer .vb button{border-color:#f2f6ef;color:#f2f6ef}
+#viewer .vi{overflow:auto;display:grid;place-items:center;padding:0 12px}
+#viewer img{max-width:100%;max-height:100%;cursor:zoom-in;background:#fff}
+#viewer.full img{max-width:none;max-height:none;cursor:zoom-out}
+#viewer .vb{display:flex;justify-content:center;gap:10px;padding:12px}
+</style>
+<div id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="vwT">
+  <div class="vt"><b id="vwT"></b><button type="button" id="vwX" aria-label="Zamknij">×</button></div>
+  <div class="vi"><img id="vwImg" alt=""></div>
+  <div class="vb"><button type="button" id="vwPrev">‹ Poprzednie</button><button type="button" id="vwNext">Następne ›</button></div>
+</div>
+<style>
+#dPassBox:not([hidden]){display:grid;gap:12px}
+#who{margin-left:auto;display:flex;align-items:center;gap:10px;flex:none;font-size:14px;font-weight:600;padding-left:12px}
+#who[hidden]{display:none}
+#themeBtn{flex:none;align-self:center;margin-left:auto}
+nav{padding-top:env(safe-area-inset-top,0px)}
+nav .tabs{display:flex;gap:6px}
+nav .brand{display:none;align-self:center;font-size:20px;font-weight:800;letter-spacing:.01em}
+nav .tabs svg{display:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* Telefon (np. Galaxy S26, ok. 360 pt szerokości): zakładki na dole pod kciukiem, okna na cały ekran */
+@media(max-width:600px){
+  nav .wrap{padding-top:10px;padding-bottom:8px}
+  nav .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));gap:4px;box-shadow:0 -6px 18px rgb(0 0 0/.12)}
+  nav .tabs a{flex:1 1 0;flex-direction:column;gap:2px;justify-content:center;min-height:58px;padding:6px 4px;border-radius:14px;font-size:13px;font-weight:700}
+  nav .tabs svg{display:block}
+  nav .tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  #themeBtn{min-height:38px;font-size:13px}
+  main{padding-top:16px}
+  h2{font-size:26px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .stat b{font-size:24px}
+  .stat span{font-size:13px}
+  .dlg,#fDlg,#term,#inDlg,#mDlg{padding:0;place-items:end stretch}
+  .dlg form,#mForm,#fDlg .pan,#term .pan{width:100%;max-height:100dvh;border-radius:18px 18px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+  form.box .acts>button.pri,#fSave,#mSave{flex:1 1 100%;min-height:52px;font-size:17px}
+  .tgrid{grid-template-columns:110px repeat(var(--cols),minmax(150px,1fr));min-width:calc(110px + var(--cols)*150px)}
+  .tgrid .nm{font-size:14px}
+  .wkbar .acts{width:100%;justify-content:space-between}
+  .two:has(select),.two:has(#mCity){grid-template-columns:minmax(0,1fr)}
+  .att .ah{flex-wrap:wrap}
+  .navbtn{width:100%;justify-content:center}
+  nav .brand{display:block}
+}
+#who:not([hidden]){margin-left:12px}
+@media(max-width:760px){#themeBtn{margin-left:auto}}
+@media(max-width:760px){nav .wrap{flex-wrap:wrap;overflow:visible}#who{order:-1;width:100%;margin:0;padding:0 4px 4px;justify-content:space-between;flex-wrap:wrap;font-size:13px}#whoName{flex:1 1 100%}}
+/* Telefon – kompaktowe menu i statystyki w jednej linii */
+@media(max-width:600px){
+  nav .wrap{flex-wrap:nowrap;align-items:center;gap:8px;padding-top:2px;padding-bottom:2px;overflow:hidden}
+  nav .brand{font-size:15px;line-height:1;flex:none}
+  #who,#who:not([hidden]){order:0;width:auto;flex:0 1 auto;min-width:0;margin:0;padding:0;gap:6px;justify-content:flex-end;flex-wrap:nowrap;font-size:12px}
+  #whoName{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #logout{flex:none;min-height:24px;padding:0 8px;font-size:11px;border-width:1px}
+  #themeBtn{flex:none}
+  #themeBtn{min-height:24px;padding:0 8px;font-size:11px;border-width:1px;margin-left:auto}
+  nav .tabs{padding:2px 6px calc(2px + env(safe-area-inset-bottom,0px));gap:4px}
+  nav .tabs a{min-height:36px;padding:2px;gap:0;font-size:10px;line-height:1.1;border-radius:8px}
+  nav .tabs svg{width:17px;height:17px}
+  body{padding-bottom:calc(46px + env(safe-area-inset-bottom,0px))}
+  #toast{bottom:calc(50px + env(safe-area-inset-bottom,0px))}
+  main{padding-top:10px}
+  #mStats{grid-template-columns:.8fr .7fr 1.6fr .8fr;gap:8px;margin-bottom:14px}
+  #mStats .stat{border-top-width:3px;padding-top:5px;min-width:0}
+  #mStats .stat b{font-size:18px;white-space:nowrap}
+  #mStats .stat:nth-child(3) b{font-size:16px;line-height:20px}
+  #mStats .stat .lg{display:none}
+  #mStats .stat .sh{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#login{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto}
+#login[hidden]{display:none}
+#lgForm{width:min(420px,100%)}
+#lgForm h2{margin:0}
+#lgForm .brand{font-size:14px;color:var(--mut);margin:0}
+</style>
+<div id="inDlg" class="dlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="inT" aria-describedby="inList">
+  <form class="box" id="inForm" novalidate>
+    <div class="hd"><h3 id="inT">Zbliża się przegląd techniczny</h3><button type="button" class="x" id="inX" aria-label="Zamknij">×</button></div>
+    <p class="hint">Umów przegląd – termin mija w ciągu 7 dni lub już minął:</p>
+    <div id="inList"></div>
+    <div class="acts"><button class="pri" type="submit" id="inOk">Rozumiem</button><button type="button" id="inGo">Pokaż pojazdy</button></div>
+  </form>
+</div>
+<div id="pwDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="pwT">
+  <form class="box" id="pwForm" novalidate>
+    <div class="hd"><h3 id="pwT">Zmiana hasła</h3><button type="button" class="x" id="pwX" aria-label="Zamknij">×</button></div>
+    <label>Obecne hasło<input type="password" id="pwOld" autocomplete="current-password"></label>
+    <label>Nowe hasło<input type="password" id="pwNew" autocomplete="new-password"></label>
+    <label>Powtórz nowe hasło<input type="password" id="pwNew2" autocomplete="new-password"></label>
+    <p class="hint">Co najmniej 6 znaków. Po zmianie zostaniesz wylogowany na innych urządzeniach.</p>
+    <p class="err" id="pwErr"></p>
+    <div class="acts"><button class="pri" type="submit" id="pwSave">Zmień hasło</button><button type="button" id="pwCancel">Anuluj</button></div>
+  </form>
+</div>
+<div id="login" hidden role="dialog" aria-modal="true" aria-labelledby="lgT">
+  <form class="box" id="lgForm" novalidate>
+    <h2 id="lgT">Logowanie</h2>
+    <p class="hint" id="lgSub" hidden></p>
+    <label id="lgNameL" hidden>Imię i nazwisko<input id="lgName" autocomplete="name"></label>
+    <label>Login (MPK)<input id="lgMpk" autocomplete="username" autocapitalize="characters"></label>
+    <label>Hasło<input type="password" id="lgPass" autocomplete="current-password"></label>
+    <label id="lgPass2L" hidden>Powtórz hasło<input type="password" id="lgPass2" autocomplete="new-password"></label>
+    <p class="err" id="lgErr"></p>
+    <button class="pri" type="submit" id="lgBtn">Zaloguj</button>
+  </form>
+</div>
+<div id="toast" hidden role="status"><span id="tMsg"></span><button id="tUndo" class="sm" type="button">Cofnij</button></div>
+
+<script src="fb/firebase-app-compat.js"></script>
+<script src="fb/firebase-auth-compat.js"></script>
+<script src="fb/firebase-firestore-compat.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const nowHM=()=>{const d=new Date();return pad(d.getHours()+1>23?23:d.getHours()+1)+':00'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=(v,d=0)=>Number(v).toLocaleString('pl-PL',{minimumFractionDigits:d,maximumFractionDigits:d});
+const zl=v=>num(v,2)+' zł';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const DN=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
+const MN=['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sierpień','wrzesień','październik','listopad','grudzień'];
+const fmtD=s=>{const d=parseD(s);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()};
+
+/* ---------- stan ---------- */
+const S={refuels:[],meetings:[],profiles:[],legacy:{},drivers:[],vehicles:[],staff:[],staffAll:[]};
+let mode='local', DB=null, base='', dataReady=false;
+const LS={get(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+
+/* ---------- zapis: db (prywatny per osoba) lub localStorage ---------- */
+const store={
+  async put(col,obj){
+    if(mode==='db'){await DB.doc(base+'/lists/'+col+'/'+obj.id).set(obj);return}
+    const a=S[col].filter(x=>x.id!==obj.id);a.push(obj);S[col]=a;LS.set('fm.'+col,a);render();
+  },
+  async del(col,id){
+    if(mode==='db'){await DB.doc(base+'/lists/'+col+'/'+id).delete();return}
+    S[col]=S[col].filter(x=>x.id!==id);LS.set('fm.'+col,S[col]);render();
+  },
+  async clearLegacy(){ // dawny pojedynczy profil
+    if(mode==='db'){await DB.doc(base+'/profile').delete();return}
+    S.legacy={};LS.set('fm.profile',{});render();
+  }
+};
+function useLocal(msg){
+  mode='local';dataReady=true;
+  S.refuels=LS.get('fm.refuels',[]);S.meetings=LS.get('fm.meetings',[]);S.profiles=LS.get('fm.profiles',[]);S.legacy=LS.get('fm.profile',{});S.drivers=LS.get('fm.drivers',[]);S.vehicles=LS.get('fm.vehicles',[]);
+  $('sync').textContent=msg;render();
+}
+/* ---------- Firebase: logowanie (Authentication) i dane (Firestore) ----------
+   PIN karty NIGDY nie trafia do bazy – zostaje tylko w pamięci urządzenia (localStorage). */
+const FBCFG={apiKey:"AIzaSyDtfyUOu8liVuA-OBUd_1JnPWSLFDHPdzA",authDomain:"flota-spotkania-bl81.firebaseapp.com",projectId:"flota-spotkania-bl81",storageBucket:"flota-spotkania-bl81.firebasestorage.app",messagingSenderId:"41326819636",appId:"1:41326819636:web:ca808f6da7c7a8c6f14d61"};
+const FB={ok:false,auth:null,fs:null,unsubs:[]};
+function fbInit(){
+  if(FB.ok)return true;if(!window.firebase?.initializeApp)return false;
+  try{firebase.initializeApp(FBCFG);FB.auth=firebase.auth();FB.fs=firebase.firestore();
+    try{FB.fs.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
+    try{FB.fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+    FB.ok=true;return true}catch(e){console.log('firebase',e);return false}
+}
+// login = MPK; konto w Firebase Authentication ma techniczny adres e-mail zbudowany z MPK
+const mpkEmail=m=>'mpk-'+normMpk(m).toLowerCase().replace(/[^a-z0-9]/g,c=>'_'+c.charCodeAt(0).toString(16))+'@'+FBCFG.authDomain;
+async function init(){
+  if(!fbInit()){T.on=false;useLocal('Brak połączenia z bazą Firebase – dane zapisują się tylko na tym urządzeniu.');return}
+  DB=FB.fs;base='data/users/firma';T.db=FB.fs;T.on=true;showLogin();
+  FB.fs.doc('meta/setup').onSnapshot(s=>{T.setup=s.exists;T.setupReady=true;if(!T.me)showLogin()},e=>{console.log('setup',e);T.setupReady=true;if(!T.me)showLogin()});
+  FB.auth.onAuthStateChanged(u=>{if(u)startSession(u);else{stopSession();checkSession()}});
+}
+function stopSession(){FB.started=false;for(const f of FB.unsubs)try{f()}catch(e){}FB.unsubs=[];for(const id of Object.keys(T.subs)){try{T.subs[id]()}catch(e){}delete T.subs[id]}T.members={};T.uid=null;T.me=null;T.staffReady=false;mode='local';dataReady=false;S.staff=[];S.staffAll=[];for(const c of ['refuels','meetings','profiles','drivers','vehicles'])S[c]=[];S.legacy={};render()}
+function startSession(u){
+  stopSession();T.uid=u.uid;T.email=u.email;
+  const done=()=>{mode='db';dataReady=true;$('sync').textContent='Dane zapisane w bazie Firebase – widoczne na każdym urządzeniu. PIN zostaje tylko na tym urządzeniu.'};
+  const denied=e=>{console.log('db',e);if(e?.code==='permission-denied'&&!T.me){$('lgErr').textContent='To konto nie ma dostępu do aplikacji. Poproś administratora o dodanie Cię w zakładce Profile.';FB.auth.signOut()}};
+  FB.unsubs.push(FB.fs.collection('staff').onSnapshot(s=>{
+    S.staffAll=s.docs.map(d=>({...d.data(),id:d.id}));S.staff=S.staffAll.filter(x=>!x.removed);T.staffReady=true;
+    const ids=S.staff.map(x=>x.id);
+    for(const id of ids)subMember(id);
+    for(const id of Object.keys(T.subs))if(!ids.includes(id)){try{T.subs[id]()}catch(e){}delete T.subs[id];delete T.members[id]}
+    checkSession();
+    if(T.me){done();if(!FB.started){FB.started=true;startData(done,denied)}}
+    render();
+  },denied));
+}
+function startData(done,denied){
+  for(const col of ['refuels','meetings','profiles','drivers','vehicles'])
+    FB.unsubs.push(FB.fs.collection(base+'/lists/'+col).onSnapshot(s=>{S[col]=s.docs.map(d=>({...d.data(),id:d.data().id||d.id}));done();render()},denied));
+  FB.unsubs.push(FB.fs.doc(base+'/profile').onSnapshot(s=>{S.legacy=s.exists?{...s.data()}:{};done();render()},denied));
+  setTimeout(migrateLocal,1500);
+}
+// dane zapisane wcześniej tylko na tym urządzeniu (stara wersja aplikacji) – jednorazowo do bazy
+async function migrateLocal(){
+  const key='fm.migrated';if(!T.me||LS.get(key,false))return;
+  const cols=['refuels','meetings','profiles','drivers','vehicles'],loc={};let n=0;
+  for(const c of cols){loc[c]=LS.get('fm.'+c,[]);n+=loc[c].length}
+  const leg=LS.get('fm.profile',{});
+  if(!n&&!hasData(leg)){LS.set(key,true);return}
+  const up=async list=>{const out=[];for(const a of list||[]){if(a&&a.kind==='idb'){try{const b=await idb.get(a.id);if(b){out.push(await saveAtt(b));continue}}catch(e){}}else if(a&&a.kind!=='asset')out.push(a)}return out};
+  const putNew=async(path,o)=>{const r=FB.fs.doc(path);const g=await r.get();if(!g.exists)await r.set(o)};
+  try{
+    const staffIds=S.staff.map(x=>x.id);let moved=0;
+    for(const c of ['vehicles','drivers','profiles'])for(const o of loc[c]){const x={...o};if(x.att&&!Array.isArray(x.att)){x.att={reg:await up(x.att.reg),pol:await up(x.att.pol)}}await putNew(base+'/lists/'+c+'/'+x.id,x);moved++}
+    for(const o of loc.refuels){const x={...o,att:await up(o.att)};if(!staffIds.includes(x.did))x.did=T.me;await putNew(base+'/lists/refuels/'+x.id,x);moved++}
+    for(const o of loc.meetings){await putNew('tm/'+T.me+'/meetings/'+o.id,{...o,by:o.by&&staffIds.includes(o.by)?o.by:T.me});moved++}
+    if(hasData(leg))await putNew(base+'/profile',leg);
+    LS.set(key,true);if(moved)toast('Przeniesiono do bazy dane zapisane wcześniej na tym urządzeniu ('+moved+').');
+  }catch(e){console.log('migracja',e)}
+}
+// jednorazowy import danych z wersji na claude.ai (uruchamia administrator)
+window.flotaImport=async function(ex){
+  if(!isAdmin())throw new Error('tylko administrator');
+  const map={};for(const o of ex.staff||[]){const st=S.staff.find(x=>normMpk(x.mpk)===normMpk(o.mpk));if(st)map[o.id]=st.id}
+  const putNew=async(path,o)=>{const r=FB.fs.doc(path);const g=await r.get();if(g.exists)return 0;await r.set(o);return 1};
+  let n=0;const clean=list=>(list||[]).filter(a=>a&&a.kind!=='asset'&&a.kind!=='idb');
+  for(const c of ['vehicles','drivers','profiles'])for(const o of ex[c]||[]){const x={...o};if(x.att&&!Array.isArray(x.att))x.att={reg:clean(x.att.reg),pol:clean(x.att.pol)};n+=await putNew(base+'/lists/'+c+'/'+x.id,x)}
+  for(const o of ex.refuels||[]){const x={...o,att:clean(o.att)};if(x.did&&map[x.did])x.did=map[x.did];n+=await putNew(base+'/lists/refuels/'+x.id,x)}
+  for(const [old,list] of Object.entries(ex.meetings||{})){const to=map[old];if(!to)continue;for(const m of list){const x={...m};if(x.by)x.by=map[x.by]||T.me;n+=await putNew('tm/'+to+'/meetings/'+x.id,x)}}
+  if(ex.legacy&&hasData(ex.legacy))n+=await putNew(base+'/profile',ex.legacy);
+  return {zapisano:n,pracownicy:map};
+};
+
+/* ---------- pracownicy i pojazdy ---------- */
+// Dawne wspólne profile (S.profiles + S.legacy) są rozdzielane w locie na pracownika 'd_<id>' i pojazd 'v_<id>'.
+// Zapisany dokument o tym samym id zastępuje wersję z dawnego profilu; {deleted:true} ją ukrywa.
+const hasData=p=>['name','mpk','plate','car','card'].some(k=>p&&p[k]);
+function oldProfiles(){const a=[...S.profiles];if(hasData(S.legacy)&&!a.some(p=>p.id==='main'))a.push({...S.legacy,id:'main'});return a}
+function merged(stored,virt){const ids=new Set(stored.map(x=>x.id));return [...stored.filter(x=>!x.deleted),...virt.filter(x=>!ids.has(x.id))]}
+function drivers(){if(T.on)return S.staff.map(x=>({id:x.id,name:x.name||'',mpk:x.mpk||''})).sort((x,y)=>(x.name||'').localeCompare(y.name||'','pl'));return merged(S.drivers,oldProfiles().filter(p=>p.name||p.mpk).map(p=>({id:'d_'+p.id,name:p.name||'',mpk:p.mpk||''}))).sort((x,y)=>(x.name||'').localeCompare(y.name||'','pl'))}
+function vehicles(){return merged(S.vehicles,oldProfiles().filter(p=>p.plate||p.car||p.card).map(p=>({id:'v_'+p.id,plate:p.plate||'',car:p.car||'',fuel:p.fuel||'ON',km0:p.km0||0,card:p.card||''}))).sort((x,y)=>(x.plate||x.car||'').localeCompare(y.plate||y.car||'','pl'))}
+const getD=id=>drivers().find(d=>d.id===id)||null;
+const getV=id=>vehicles().find(v=>v.id===id)||null;
+const didOf=x=>x.did||'d_'+(x.pid||'main');
+const vidOf=x=>x.vid||'v_'+(x.pid||'main');
+const dLabel=d=>d?(d.name||'Bez nazwiska')+(d.mpk?' · MPK '+d.mpk:''):'—';
+const vLabel=v=>v?[v.plate,v.car].filter(Boolean).join(' · ')||'Pojazd bez numeru':'—';
+let actD=LS.get('fm.actD',null),actV=LS.get('fm.actV',null);
+{const old=LS.get('fm.active',null);if(old&&!actD)actD='d_'+old;if(old&&!actV)actV='v_'+old}
+const curD=()=>T.on?(getD(T.me)||null):(getD(actD)||drivers()[0]||null);
+const curV=()=>getV(actV)||vehicles()[0]||null;
+function setActD(id){actD=id;LS.set('fm.actD',id);render()}
+function setActV(id){actV=id;LS.set('fm.actV',id);render()}
+// Stan przeglądu: dni do terminu i tekst
+function inspInfo(v){
+  if(!v?.insp)return null;
+  const d=Math.round((parseD(v.insp)-parseD(today()))/864e5);
+  const txt=d<0?'Przegląd po terminie od '+fmtD(v.insp)+' ('+(-d)+' dni)':d===0?'Przegląd dziś ('+fmtD(v.insp)+')':'Przegląd do '+fmtD(v.insp)+(d<=30?' – za '+d+(d===1?' dzień':' dni'):'');
+  return {days:d,txt,warn:d<=30};
+}
+let pinMem={};
+function getPin(vid){if(!vid)return null;try{const own=localStorage.getItem('fm.pin.'+vid);if(own)return own;if(vid.startsWith('v_')){const o=vid.slice(2);return localStorage.getItem('fm.pin.'+o)||(o==='main'?localStorage.getItem('fm.pin'):null)}return null}catch(e){return pinMem[vid]||null}}
+function setPin(vid,v){try{localStorage.setItem('fm.pin.'+vid,v);return true}catch(e){pinMem[vid]=v;return false}}
+function delPin(vid){try{localStorage.removeItem('fm.pin.'+vid);if(vid.startsWith('v_')){const o=vid.slice(2);localStorage.removeItem('fm.pin.'+o);if(o==='main')localStorage.removeItem('fm.pin')}}catch(e){}delete pinMem[vid]}
+
+/* ---------- widoki ---------- */
+function route(){
+  const v=['tankowanie','terminarz','profil'].includes(location.hash.slice(1))?location.hash.slice(1):'terminarz';
+  for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='v-'+v;
+  for(const a of document.querySelectorAll('nav a')){if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+}
+addEventListener('hashchange',route);
+
+/* ---------- toast z cofnięciem ---------- */
+let undoFn=null,tT;
+function toast(msg,undo){$('tMsg').textContent=msg;$('tUndo').hidden=!undo;undoFn=undo;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,6000)}
+$('tUndo').addEventListener('click',()=>{undoFn&&undoFn();$('toast').hidden=true});
+
+/* ---------- tankowania ---------- */
+const sortedR=vid=>S.refuels.filter(x=>vid==null||vidOf(x)===vid).sort((a,b)=>a.km-b.km||a.date.localeCompare(b.date));
+function lastKm(vid,exceptId){const r=sortedR(vid).filter(x=>x.id!==exceptId),v=getV(vid)||{};const fromR=r.length?Math.max(...r.map(x=>x.km)):0;return Math.max(fromR,exceptId?0:Number(v.km)||0,Number(v.km0)||0)}
+// Zapisuje w pojeździe aktualny przebieg z jego tankowań (add – nowy/zmieniony wpis, removeId – usunięty)
+async function syncVehicleKm(vid,add,removeId){
+  const v=getV(vid);if(!v)return;
+  const list=S.refuels.filter(x=>vidOf(x)===vid&&x.id!==removeId&&!(add&&x.id===add.id));
+  if(add&&vidOf(add)===vid)list.push(add);
+  let km=Number(v.km0)||0,kmDate=null;
+  for(const x of list)if(x.km>km||(x.km===km&&!kmDate)){km=x.km;kmDate=x.date}
+  if(Number(v.km)===km&&(v.kmDate||null)===kmDate)return;
+  try{await store.put('vehicles',{...v,km,kmDate})}catch(e){console.log(e)}
+}
+function consumption(vid){ // l/100 km między pełnymi tankowaniami jednego pojazdu
+  const out={};
+  const vids=vid==null?[...new Set(S.refuels.map(vidOf))]:[vid];
+  for(const v of vids){let prevFull=null,acc=0;
+    for(const x of sortedR(v)){ if(prevFull){acc+=x.l; if(x.full){const dk=x.km-prevFull.km; if(dk>0)out[x.id]=acc/dk*100; prevFull=x;acc=0}} else if(x.full){prevFull=x;acc=0} }}
+  return out;
+}
+/* zdjęcie kwitu paliwowego przy tankowaniu */
+let fAtt=[],fAdded=[],fRemoved=[],fBusy=0;
+function renderFAtt(){
+  const box=$('fAttList');if(!box)return;
+  box.innerHTML=fAtt.map((a,i)=>'<div class="th"><button type="button" class="v" data-fvw="'+i+'" aria-label="Kwit – zdjęcie '+(i+1)+'"><img alt="" data-a="'+esc(JSON.stringify(a))+'"></button><button type="button" class="rm" data-frm="'+i+'" aria-label="Usuń zdjęcie">×</button></div>').join('');
+  fillImgs(box);
+  $('fAttHint').hidden=!fBusy;$('fAttHint').textContent=fBusy?'Zapisywanie zdjęcia…':'';
+}
+let fEdit=null,fOvD=null,fOvV=null;
+const fD=()=>$('fDrv').value||null, fV=()=>$('fVeh').value||null;
+const opts=(list,lab)=>list.map(x=>'<option value="'+esc(x.id)+'">'+esc(lab(x))+'</option>').join('');
+function fillSelects(){
+  // w zespole widoczny jest tylko zalogowany pracownik
+  const lockD=T.on,ds=lockD?(T.me&&getD(T.me)?[getD(T.me)]:[]):drivers(),vs=vehicles();
+  // domyślnie: pracownik i pojazd wybrane w zakładce Profile; zmiana w formularzu dotyczy tylko bieżącego wpisu
+  const kD=fEdit?$('fDrv').value:(fOvD&&getD(fOvD)?fOvD:(curD()?.id||'')),kV=fEdit?$('fVeh').value:(fOvV&&getV(fOvV)?fOvV:(curV()?.id||''));
+  $('fDrv').innerHTML=ds.length?opts(ds,dLabel):'<option value="">'+(lockD?'— zaloguj się —':'— dodaj pracownika w zakładce Profile —')+'</option>';
+  $('fDrv').disabled=lockD;
+  $('fVeh').innerHTML=vs.length?opts(vs,vLabel):'<option value="">— dodaj pojazd w zakładce Profile —</option>';
+  if(ds.some(x=>x.id===kD))$('fDrv').value=kD;
+  if(vs.some(x=>x.id===kV))$('fVeh').value=kV;
+  const fd=$('fFD').value,fv=$('fFV').value;
+  $('fFD').innerHTML=(lockD?'':'<option value="__all">Wszyscy pracownicy</option>')+opts(ds,d=>d.name||'Bez nazwiska');
+  $('fFD').disabled=lockD;
+  $('fFV').innerHTML='<option value="__all">Wszystkie pojazdy</option>'+opts(vs,vLabel);
+  $('fFD').value=lockD?(ds[0]?.id||''):([...$('fFD').options].some(o=>o.value===fd)?fd:'__all');
+  $('fFV').value=[...$('fFV').options].some(o=>o.value===fv)?fv:'__all';
+}
+function resetF(){for(const a of fAdded)dropAtt(a);fAtt=[];fAdded=[];fRemoved=[];renderFAtt();fEdit=null;fOvD=null;fOvV=null;$('fForm').reset();fillSelects();$('fDate').value=today();$('fFull').checked=true;$('fTitle').textContent='Nowe tankowanie';$('fSave').textContent='Zapisz tankowanie';$('fCancel').hidden=true;$('fErr').textContent='';kmHint()}
+function kmHint(){
+  $('fL').placeholder=$('fWash').checked?'opcjonalnie':'';
+  const dd=curD(),dv=curV(),same=fD()===(dd?.id||null)&&fV()===(dv?.id||null);
+  $('fDefHint').textContent=fEdit?'':same?(dd||dv?'Domyślne z zakładki Profile.':''):'Zmieniono tylko dla tego tankowania – domyślne ustawisz w zakładce Profile.';
+  const v=getV(fV()),d=getD(fD());
+  if(!v){$('fKmHint').textContent='';$('fFuelHint').textContent='Dodaj pojazd w zakładce Profile.';return}
+  const lk=lastKm(v.id,fEdit),km=Number($('fKm').value);
+  $('fKmHint').textContent=lk?('Ostatni przebieg tego pojazdu: '+num(lk)+' km'+(km>lk?' · przejechane od tamtej pory: '+num(km-lk)+' km':'')):'Wpisz stan licznika z deski rozdzielczej.';
+  $('fFuelHint').textContent=['Paliwo: '+(v.fuel||'ON'),d?(d.mpk?'MPK '+d.mpk:'brak MPK u pracownika'):'brak pracownika',getPin(v.id)?'':'brak PIN-u karty'].filter(Boolean).join(' · ');
+  const ii=inspInfo(v);if(ii&&ii.warn)$('fFuelHint').innerHTML=esc($('fFuelHint').textContent)+'<br><b style="color:var(--acc)">'+esc(ii.txt)+'</b>';
+}
+$('fKm').addEventListener('input',kmHint);
+$('fWash').addEventListener('change',kmHint);
+$('fDrv').addEventListener('change',()=>{if(!fEdit)fOvD=fD();kmHint()});
+$('fVeh').addEventListener('change',()=>{if(!fEdit)fOvV=fV();kmHint()});
+$('fForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const d=getD(fD()),v=getV(fV());
+  if(!d||!v){$('fErr').textContent='Wybierz pracownika i pojazd (dodasz je w zakładce Profile).';return}
+  const prev=S.refuels.find(x=>x.id===fEdit);
+  const o={id:fEdit||uid(),did:d.id,vid:v.id,date:$('fDate').value,km:Math.round(Number($('fKm').value)),l:Number($('fL').value)||0,wash:$('fWash').checked,fuel:(prev&&vidOf(prev)===v.id?prev.fuel:null)||v.fuel||'ON',full:$('fFull').checked&&Number($('fL').value)>0,note:prev?.note||''};
+  const lk=lastKm(v.id,fEdit), err=[];
+  if(!o.date)err.push('podaj datę');
+  if(!(o.km>0))err.push('podaj przebieg');
+  else if(!fEdit&&(o.l>0?o.km<=lk:o.km<lk))err.push('przebieg musi być '+(o.l>0?'większy niż':'co najmniej równy')+' ostatni dla tego pojazdu ('+num(lk)+' km)');
+  if(!(o.l>0)&&!o.wash)err.push('podaj litry (lub zaznacz samą myjnię)');
+  if(err.length){$('fErr').textContent='Popraw: '+err.join(', ')+'.';return}
+  if(o.km-lk>3000&&!fEdit&&lk>0&&$('fErr').dataset.warn!==String(o.km)){$('fErr').dataset.warn=o.km;$('fErr').textContent='Ponad 3000 km od ostatniego wpisu – sprawdź licznik i kliknij Zapisz ponownie.';return}
+  delete $('fErr').dataset.warn;
+  o.name=d.name||'';o.mpk=d.mpk||'';o.plate=v.plate||'';
+  if(fBusy){$('fErr').textContent='Poczekaj, aż zdjęcie kwitu się zapisze.';return}
+  o.att=fAtt.slice();
+  const was=fEdit;
+  try{await store.put('refuels',o);{const gone=fRemoved;fAdded=[];fRemoved=[];for(const a of gone)dropAtt(a)}await syncVehicleKm(o.vid,o);if(prev&&vidOf(prev)!==o.vid)await syncVehicleKm(vidOf(prev),null,prev.id);resetF();if(was)toast('Zmieniono tankowanie');else showTerm(o)}catch(x){$('fErr').textContent='Nie udało się zapisać. Spróbuj ponownie.'}
+});
+$('fCancel').addEventListener('click',resetF);
+$('fQ').addEventListener('input',renderR);
+$('fFD').addEventListener('change',renderR);
+$('fFV').addEventListener('change',renderR);
+let fFocus=null;
+function openF(){fFocus=document.activeElement;if(fV())$('fFV').value=fV();renderR();$('fDlg').hidden=false;$('fX').focus()}
+function closeF(){$('fDlg').hidden=true;fFocus?.focus?.()}
+$('fHistGo').addEventListener('click',openF);
+$('fX').addEventListener('click',closeF);
+$('fDlg').addEventListener('click',e=>{if(e.target.id==='fDlg')closeF()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('term').hidden&&!$('fDlg').hidden)closeF()});
+const histLbl=()=>{$('fHistGo').textContent='Tankowania'+(S.refuels.length?' ('+S.refuels.length+')':'')};
+function filtRows(){const fd=T.on?(T.me||'__none'):$('fFD').value,fv=$('fFV').value;return sortedR(fv==='__all'?null:fv).filter(x=>fd==='__all'||didOf(x)===fd)}
+const whoOf=x=>{const d=getD(didOf(x));return d?.name||x.name||''};
+const carOf=x=>{const v=getV(vidOf(x));return v?.plate||x.plate||''};
+function renderR(){
+  histLbl();
+  const fv=$('fFV').value,one=fv&&fv!=='__all';
+  const r=filtRows(),c=consumption(null),lk=one?lastKm(fv):0;
+  const ym=today().slice(0,7), mon=r.filter(x=>x.date.slice(0,7)===ym);
+  const cs=r.map(x=>c[x.id]).filter(v=>v!=null),avg=one&&cs.length?cs.slice(-5).reduce((a,b)=>a+b,0)/Math.min(5,cs.length):null;
+  const kmMon=(()=>{if(!one||(!T.on&&$('fFD').value!=='__all'))return null;const before=r.filter(x=>x.date.slice(0,7)<ym);const startKm=before.length?Math.max(...before.map(x=>x.km)):null;return mon.length&&startKm!=null?Math.max(...mon.map(x=>x.km))-startKm:null})();
+  $('fStats').innerHTML=[
+    [lk?num(lk)+' km':'—','aktualny przebieg'],
+    [avg!=null?num(avg,1)+' l':'—','średnie spalanie /100 km'],
+    [num(mon.reduce((a,x)=>a+x.l,0),1)+' l','zatankowane w '+(MN[new Date().getMonth()])],
+    [kmMon!=null?num(kmMon)+' km':'—','przejechane w tym miesiącu']
+  ].map(([b,s])=>'<div class="stat"><b>'+esc(b)+'</b><span>'+esc(s)+'</span></div>').join('');
+  const ms={};for(const x of r){const k=x.date.slice(0,7);ms[k]=(ms[k]||0)+x.l}
+  const keys=Object.keys(ms).sort().slice(-6),mx=Math.max(1,...keys.map(k=>ms[k]));
+  $('fMonths').innerHTML=keys.length>1?'<h3>Zatankowane litry – ostatnie miesiące</h3>'+keys.map(k=>{const [y,m]=k.split('-');return '<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 110px;gap:10px;align-items:center;font-size:14px;margin:4px 0"><span>'+esc(MN[m-1]+' '+y)+'</span><div class="bar" style="width:'+(ms[k]/mx*100).toFixed(1)+'%;margin:0;height:14px'+(k===ym?';background:var(--acc)':'')+'"></div><span style="text-align:right;font-variant-numeric:tabular-nums">'+esc(num(ms[k],1)+' l')+'</span></div>'}).join(''):'';
+  const q=$('fQ').value.trim().toLowerCase();
+  const rows=(one?r.slice().reverse():r.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.km-a.km)).filter(x=>!q||[x.note,x.fuel,fmtD(x.date),MN[parseD(x.date).getMonth()],whoOf(x),carOf(x)].join(' ').toLowerCase().includes(q));
+  if(!r.length){$('fList').innerHTML='<div class="empty">Brak tankowań dla tego wyboru. Pierwszy wpis pojazdu ustawi punkt startowy przebiegu – spalanie policzy się od drugiego tankowania do pełna.</div>';return}
+  $('fList').innerHTML='<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th class="n">Przebieg</th><th class="n">Litry</th><th class="n">l/100</th><th>Notatka</th><th></th></tr></thead><tbody>'+
+    rows.map(x=>'<tr><td>'+esc(fmtD(x.date))+'<div class="hint">'+esc([whoOf(x),carOf(x),(x.l>0?x.fuel+(x.full?' · do pełna':''):'')+(x.wash?(x.l>0?' · ':'')+'myjnia':'')].filter(Boolean).join(' · '))+'</div></td><td class="n" data-l="Przebieg">'+esc(num(x.km))+'</td><td class="n" data-l="Litry">'+(x.l>0?esc(num(x.l,2)):'–')+'</td><td class="n" data-l="l/100 km">'+(c[x.id]?esc(num(c[x.id],1)):'–')+'</td><td'+(x.note?' data-l="Notatka">'+esc(x.note):'>')+'</td><td><div class="acts" style="justify-content:flex-end">'+(x.att?.length?'<button class="sm" data-fk="'+esc(x.id)+'" type="button">Kwit ('+x.att.length+')</button>':'')+'<button class="sm" data-ft="'+esc(x.id)+'" type="button">Dane do terminala</button><button class="sm" data-fe="'+esc(x.id)+'" type="button">Edytuj</button><button class="sm" data-fd="'+esc(x.id)+'" type="button">Usuń</button></div></td></tr>').join('')+'</tbody></table></div>';
+}
+$('fList').addEventListener('click',async e=>{
+  const ed=e.target.closest('[data-fe]'),dl=e.target.closest('[data-fd]'),tm=e.target.closest('[data-ft]'),fk=e.target.closest('[data-fk]');
+  if(fk){const x=S.refuels.find(r=>r.id===fk.dataset.fk);if(x?.att?.length)showViewer(x.att,0,'Kwit · '+fmtD(x.date)+(x.plate?' · '+x.plate:''));return}
+  if(tm){const x=S.refuels.find(r=>r.id===tm.dataset.ft);if(x)showTerm(x);return}
+  if(ed){const x=S.refuels.find(r=>r.id===ed.dataset.fe);if(!x)return;for(const a of fAdded)dropAtt(a);fAtt=(x.att||[]).slice();fAdded=[];fRemoved=[];renderFAtt();fEdit=x.id;if(getD(didOf(x)))$('fDrv').value=didOf(x);if(getV(vidOf(x)))$('fVeh').value=vidOf(x);$('fDate').value=x.date;$('fKm').value=x.km;$('fL').value=x.l;$('fFull').checked=!!x.full;$('fWash').checked=!!x.wash;closeF();$('fTitle').textContent='Edycja tankowania';$('fSave').textContent='Zapisz zmiany';$('fCancel').hidden=false;kmHint();$('fForm').scrollIntoView({behavior:'smooth',block:'start'});$('fKm').focus()}
+  if(dl){const x=S.refuels.find(r=>r.id===dl.dataset.fd);if(!x)return;try{await store.del('refuels',x.id);await syncVehicleKm(vidOf(x),null,x.id);toast('Usunięto tankowanie z '+fmtD(x.date),async()=>{await store.put('refuels',x);await syncVehicleKm(vidOf(x),x)})}catch(_){toast('Nie udało się usunąć')}}
+});
+async function save(filename,data,label){
+  try{const d=await window.claude?.use?.('downloads');if(d){await d.save({filename,data});return}}catch(e){console.log(e)}
+  if(!window.Android&&!window.claude){try{const u=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.csv')?'text/csv;charset=utf-8':'text/calendar;charset=utf-8'})),l=document.createElement('a');l.href=u;l.download=filename;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return}catch(e){console.log(e)}}
+  try{await navigator.clipboard.writeText(data);toast(label+' skopiowano do schowka – wklej do pliku.')}catch(e){toast('Pobieranie niedostępne w tym widoku.')}
+}
+$('fCsv').addEventListener('click',()=>{
+  const c=consumption(null),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const head=['Data','Pracownik','Nr rej.','MPK','Przebieg km','Paliwo','Litry','Do pełna','Myjnia','Spalanie l/100','Notatka'];
+  const lines=filtRows().map(x=>{const d=getD(didOf(x))||{},v=getV(vidOf(x))||{};return [fmtD(x.date),x.name||d.name,x.plate||v.plate,x.mpk||d.mpk,x.km,x.fuel,x.l>0?num(x.l,2):'',x.full?'tak':'nie',x.wash?'tak':'nie',c[x.id]?num(c[x.id],1):'',x.note].map(q).join(';')});
+  save('tankowania-'+today()+'.csv','\ufeff'+[head.map(q).join(';'),...lines].join('\r\n'),'Plik CSV');
+});
+
+/* ---------- zespół: lista pracowników, logowanie MPK + hasło ---------- */
+// Na koncie Claude: staff/<id> – wspólna lista pracowników (zmienia tylko administrator: właściciel lub Editor),
+// tm/<id>/meetings/<spotkanie> – terminarz pracownika. Hasła zapisane jako skrót PBKDF2 z solą.
+// Uwaga: to blokada i rozpoznanie pracownika w aplikacji; kto w ogóle ma dostęp, ustala menu Udostępnij.
+const T={on:false,me:null,uid:null,db:null,members:{},subs:{},canWrite:true,staffReady:false,setup:false,setupReady:false,busy:false};
+const myM=()=>T.on?(T.members[T.me]?.meetings||[]):S.meetings;
+async function mPut(o,sid){if(!T.on){await store.put('meetings',o);return}sid=sid||T.me;if(!sid)throw new Error('login');await T.db.doc('tm/'+sid+'/meetings/'+o.id).set(o)}
+async function mDelete(id,sid){if(!T.on){await store.del('meetings',id);return}await T.db.doc('tm/'+(sid||T.me)+'/meetings/'+id).delete()}
+const listFor=sid=>!T.on||sid==='__me'?S.meetings:(T.members[sid]?.meetings||[]);
+// edytować może: właściciel wiersza, osoba, która zaplanowała spotkanie, albo administrator
+const canEditM=(who,m)=>T.canWrite&&(!T.on||who===T.me||m.by===T.me||isAdmin());
+function subMember(sid){
+  if(T.subs[sid])return;
+  T.members[sid]=T.members[sid]||{meetings:[]};
+  T.subs[sid]=T.db.collection('tm/'+sid+'/meetings').onSnapshot(s=>{T.members[sid].meetings=s.docs.map(d=>({...d.data(),id:d.id}));renderM()},e=>console.log('tm',sid,e));
+}
+const isAdmin=()=>T.on&&!!S.staff.find(x=>x.id===T.me)?.admin;
+const memberName=sid=>S.staff.find(x=>x.id===sid)?.name||'Pracownik';
+const normMpk=v=>String(v||'').trim().toUpperCase().replace(/\s+/g,'');
+const rndHex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
+function checkSession(){
+  if(!T.on)return;
+  const st=T.uid&&S.staff.find(x=>x.id===T.uid);
+  if(st){if(T.me!==st.id){inspPending=true;if(T.loggedIn&&location.hash!=='#terminarz')location.hash='terminarz'}T.me=st.id;$('login').hidden=true;$('who').hidden=false;$('whoName').textContent=st.name+' · MPK '+st.mpk;return}
+  T.me=null;$('who').hidden=true;showLogin();
+}
+const authMsg=x=>{const c=x?.code||'';return /invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c)?'Nieprawidłowy MPK lub hasło.':/too-many-requests/.test(c)?'Za dużo prób logowania. Odczekaj chwilę i spróbuj ponownie.':/network/.test(c)?'Brak połączenia z internetem. Sprawdź sieć i spróbuj ponownie.':/weak-password/.test(c)?'Hasło jest za słabe – użyj co najmniej 6 znaków.':/email-already-in-use/.test(c)?'Ten MPK ma już konto w bazie.':'Nie udało się. Spróbuj ponownie.'};
+function showLogin(){
+  const setup=T.setupReady&&!T.setup;
+  $('login').hidden=false;
+  $('lgNameL').hidden=$('lgPass2L').hidden=!setup;
+  $('lgT').textContent=setup?'Pierwsze uruchomienie':'Logowanie';
+  $('lgBtn').textContent=setup?'Utwórz konto administratora':'Zaloguj';
+  const sub=!T.setupReady?'Łączenie z bazą…':setup?'Utwórz pierwsze konto – zostaniesz administratorem. Loginem jest Twój numer MPK. Kolejnych pracowników dodasz w zakładce Profile.':'';
+  $('lgSub').textContent=sub;$('lgSub').hidden=!sub;
+  $('lgBtn').disabled=!T.setupReady||!!T.busy;
+}
+$('lgForm').addEventListener('submit',async e=>{
+  e.preventDefault();if($('lgBtn').disabled)return;
+  const mpk=normMpk($('lgMpk').value),pw=$('lgPass').value;$('lgErr').textContent='';
+  if(!mpk||!pw){$('lgErr').textContent='Podaj MPK i hasło.';return}
+  T.busy=true;$('lgBtn').disabled=true;
+  try{
+    if(T.setupReady&&!T.setup){ // pierwsze konto – administrator
+      const name=$('lgName').value.trim();
+      if(!name){$('lgErr').textContent='Podaj imię i nazwisko.';return}
+      if(pw.length<6){$('lgErr').textContent='Hasło musi mieć co najmniej 6 znaków.';return}
+      if(pw!==$('lgPass2').value){$('lgErr').textContent='Hasła się różnią.';return}
+      const c=await FB.auth.createUserWithEmailAndPassword(mpkEmail(mpk),pw),id=c.user.uid;
+      const bt=FB.fs.batch();bt.set(FB.fs.doc('staff/'+id),{id,name,mpk,admin:true,since:today()});bt.set(FB.fs.doc('meta/setup'),{admin:id,at:today()});await bt.commit();
+      T.loggedIn=true;$('lgForm').reset();toast('Jesteś administratorem. Pracowników dodasz w zakładce Profile.');return;
+    }
+    await FB.auth.signInWithEmailAndPassword(mpkEmail(mpk),pw);
+    T.loggedIn=true;$('lgForm').reset();fOvD=null;
+  }catch(x){console.log(x);$('lgErr').textContent=authMsg(x);$('lgPass').value='';$('lgPass').focus()}
+  finally{T.busy=false;if(!$('login').hidden)showLogin()}
+});
+// zmiana własnego hasła przez zalogowanego pracownika
+let pwFocus=null;
+function openPw(){pwFocus=document.activeElement;$('pwForm').reset();$('pwErr').textContent='';$('pwDlg').hidden=false;$('pwOld').focus()}
+function closePw(){$('pwDlg').hidden=true;$('pwForm').reset();pwFocus?.focus?.()}
+$('pwX').addEventListener('click',closePw);$('pwCancel').addEventListener('click',closePw);
+$('pwDlg').addEventListener('click',e=>{if(e.target.id==='pwDlg')closePw()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pwDlg').hidden)closePw()});
+$('pwForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const st=S.staff.find(x=>x.id===T.me),o=$('pwOld').value,n=$('pwNew').value,u=FB.auth?.currentUser;
+  if(!st||!u){$('pwErr').textContent='Zaloguj się ponownie.';return}
+  if(!o||!n){$('pwErr').textContent='Wypełnij wszystkie pola.';return}
+  if(n.length<6){$('pwErr').textContent='Nowe hasło musi mieć co najmniej 6 znaków.';return}
+  if(n!==$('pwNew2').value){$('pwErr').textContent='Nowe hasła się różnią.';return}
+  if(n===o){$('pwErr').textContent='Nowe hasło musi być inne niż obecne.';return}
+  $('pwSave').disabled=true;
+  try{
+    try{await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,o))}catch(x){$('pwErr').textContent=/too-many/.test(x?.code||'')?authMsg(x):'Obecne hasło jest nieprawidłowe.';$('pwOld').value='';$('pwOld').focus();return}
+    await u.updatePassword(n);
+    closePw();toast('Hasło zostało zmienione');
+  }catch(x){console.log(x);$('pwErr').textContent=x?.code?authMsg(x):'Nie udało się zmienić hasła. Spróbuj ponownie.'}
+  finally{$('pwSave').disabled=false}
+});
+$('logout').addEventListener('click',()=>{closeM();FB.started=false;if(FB.auth)FB.auth.signOut();else{T.me=null;checkSession();render()}});
+
+/* rezerwacja pojazdu: auto jest zajęte, gdy ktoś z zespołu ma w tym czasie spotkanie z tym samym nr rej. */
+const normPlate=p=>String(p||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function teamMeetings(){if(!T.on)return S.meetings.map(m=>({...m,_who:'__me'}));const out=[];for(const sid of Object.keys(T.members))for(const m of T.members[sid].meetings)out.push({...m,_who:sid});return out}
+function vehBusy(plate,date,time,dur,exceptId){const p=normPlate(plate);if(!p||!date||!time)return null;return teamMeetings().find(m=>m.id!==exceptId&&!m.done&&m.date===date&&normPlate(m.plate)===p&&overlap(m,{time,dur}))||null}
+const whoOfM=m=>m._who==='__me'||m._who===T.me?'Ty':memberName(m._who);
+function fillMVeh(){
+  const sel=$('mVeh'),cur=sel.value,date=$('mDate').value,time=$('mTime').value,dur=Number($('mDur').value)||60,vs=vehicles();
+  const extra=sel.dataset.plate&&!vs.some(v=>normPlate(v.plate)===normPlate(sel.dataset.plate))?[{id:'__p',plate:sel.dataset.plate}]:[];
+  sel.innerHTML='<option value="">— bez pojazdu —</option>'+[...vs,...extra].map(v=>{const b=vehBusy(v.plate,date,time,dur,mEdit);return '<option value="'+esc(v.id)+'" data-plate="'+esc(v.plate||'')+'"'+(b&&!mRO?' disabled':'')+'>'+esc(vLabel(v))+(b?' – zajęty: '+esc(whoOfM(b)+', '+b.time+'–'+endT(b)):'')+'</option>'}).join('');
+  if(!cur||[...sel.options].some(o=>o.value===cur&&!o.disabled))sel.value=cur;
+  else{sel.value='';$('mVehHint').textContent='Wybrany pojazd jest w tym czasie zajęty – wybierz inny lub zmień godzinę.';return}
+  const free=vs.filter(v=>v.plate&&!vehBusy(v.plate,date,time,dur,mEdit)).length;
+  $('mVehHint').textContent=mRO?'':vs.length?(free+' z '+vs.length+' pojazdów wolnych w tym czasie.'):'Dodaj pojazdy w zakładce Profile, aby je rezerwować.';
+}
+for(const id of ['mDate','mTime','mDur'])$(id).addEventListener('change',fillMVeh);
+$('mVeh').addEventListener('change',fillMVeh);
+
+let mEdit=null,mRO=false,mOwner=null;
+function resetM(){mEdit=null;mOwner=null;$('mForm').reset();$('mVeh').dataset.plate='';$('mDate').value=today();$('mTime').value=nowHM();$('mDur').value='60';$('mTitle').textContent='Dodaj spotkanie';$('mSave').textContent='Dodaj do terminarza';$('mErr').textContent='';delete $('mErr').dataset.warn;setRO(false);$('mDone').hidden=$('mDel').hidden=true;$('mWho').hidden=true}
+function setRO(ro){mRO=ro;for(const el of $('mForm').querySelectorAll('input,select,textarea'))el.disabled=ro;$('mSave').hidden=ro;$('mCancel').textContent=ro?'Zamknij':'Anuluj'}
+let mFocus=null;
+/* podpowiedzi: klienci i miejscowości z wcześniejszych spotkań (najnowsze dane klienta wygrywają) */
+let cliMap=new Map(),autoVals={};
+function fillLists(){
+  const ms=teamMeetings().slice().sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+  cliMap=new Map();const cities=new Map();
+  for(const m of ms){
+    const k=(m.client||'').trim().toLowerCase();
+    if(k&&!cliMap.has(k))cliMap.set(k,{client:m.client.trim(),city:m.city||'',place:m.place||'',contact:m.contact||'',n:0});
+    if(k)cliMap.get(k).n++;
+    const c=(m.city||'').trim();if(c)cities.set(c.toLowerCase(),c);
+  }
+  $('mCliList').innerHTML=[...cliMap.values()].sort((a,b)=>b.n-a.n||a.client.localeCompare(b.client,'pl')).map(c=>'<option value="'+esc(c.client)+'">'+esc([c.city,c.place].filter(Boolean).join(', '))+'</option>').join('');
+  $('mCityList').innerHTML=[...cities.values()].sort((a,b)=>a.localeCompare(b,'pl')).map(c=>'<option value="'+esc(c)+'">').join('');
+}
+function cliFill(){
+  if(mRO)return;const c=cliMap.get($('mCli').value.trim().toLowerCase());
+  if(!c){$('mCliHint').hidden=true;return}
+  if($('mCli').value!==c.client&&document.activeElement!==$('mCli'))$('mCli').value=c.client;
+  const filled=[];
+  for(const [id,v,lab] of [['mCity',c.city,'miejscowość'],['mPlace',c.place,'adres'],['mTel',c.contact,'kontakt']]){const cur=$(id).value.trim(),auto=cur&&cur===autoVals[id];if(!cur||auto){$(id).value=v||'';autoVals[id]=v||'';if(v)filled.push(lab)}}
+  navUpdate();
+  if(filled.length){$('mCliHint').hidden=false;$('mCliHint').textContent='Uzupełniono z poprzedniego spotkania z tym klientem: '+filled.join(', ')+'.'}
+}
+$('mCli').addEventListener('change',()=>{cliFill();const c=cliMap.get($('mCli').value.trim().toLowerCase());if(c)$('mCli').value=c.client});
+// lista podpowiedzi klientów pod polem – pokazuje się po wpisaniu pierwszego znaku
+let acItems=[],acIdx=-1;
+function acHide(){$('mCliAc').hidden=true;$('mCli').setAttribute('aria-expanded','false');acIdx=-1}
+function acShow(){
+  const q=$('mCli').value.trim().toLowerCase();
+  if(!q||mRO){acHide();return}
+  acItems=[...cliMap.values()].filter(c=>c.client.toLowerCase().includes(q)||(c.city||'').toLowerCase().includes(q))
+    .sort((a,b)=>(b.client.toLowerCase().startsWith(q)-a.client.toLowerCase().startsWith(q))||b.n-a.n||a.client.localeCompare(b.client,'pl')).slice(0,8);
+  if(!acItems.length||(acItems.length===1&&acItems[0].client.toLowerCase()===q&&acIdx<0&&$('mCliAc').hidden)){acHide();return}
+  const hl=t=>{const i=t.toLowerCase().indexOf(q);return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
+  acIdx=Math.min(acIdx,acItems.length-1);
+  $('mCliAc').innerHTML=acItems.map((c,i)=>'<div class="aco" role="option" id="aco'+i+'" data-i="'+i+'" aria-selected="'+(i===acIdx)+'"><b>'+hl(c.client)+'</b>'+(c.city||c.place||c.contact?'<small>'+hl([[c.city,c.place].filter(Boolean).join(', '),c.contact].filter(Boolean).join(' · '))+'</small>':'')+'</div>').join('');
+  $('mCliAc').hidden=false;$('mCli').setAttribute('aria-expanded','true');
+  if(acIdx>=0){$('mCli').setAttribute('aria-activedescendant','aco'+acIdx);$('aco'+acIdx)?.scrollIntoView({block:'nearest'})}else $('mCli').removeAttribute('aria-activedescendant');
+}
+function acPick(i){const c=acItems[i];if(!c)return;$('mCli').value=c.client;acHide();cliFill();$('mDate').focus()}
+$('mCli').addEventListener('input',()=>{acIdx=-1;acShow()});
+$('mCli').addEventListener('focus',()=>{if($('mCli').value.trim())acShow()});
+$('mCli').addEventListener('blur',()=>setTimeout(acHide,120));
+$('mCli').addEventListener('keydown',e=>{
+  if($('mCliAc').hidden){if(e.key==='ArrowDown'&&$('mCli').value.trim()){acIdx=0;acShow();e.preventDefault()}return}
+  if(e.key==='ArrowDown'){acIdx=(acIdx+1)%acItems.length;acShow();e.preventDefault()}
+  else if(e.key==='ArrowUp'){acIdx=acIdx<=0?acItems.length-1:acIdx-1;acShow();e.preventDefault()}
+  else if(e.key==='Enter'&&acIdx>=0){acPick(acIdx);e.preventDefault()}
+  else if(e.key==='Escape'){acHide();e.preventDefault();e.stopPropagation()}
+});
+$('mCliAc').addEventListener('pointerdown',e=>e.preventDefault());
+$('mCliAc').addEventListener('click',e=>{const o=e.target.closest('[data-i]');if(o)acPick(+o.dataset.i)});
+
+function openM(){
+  setTimeout(navUpdate,0);
+  $('mAssL').hidden=!T.on;
+  if(T.on){const cur=mOwner||$('mAss').dataset.want||T.me;$('mAss').innerHTML=[T.me,...S.staff.map(x=>x.id).filter(i=>i!==T.me).sort((a,b)=>memberName(a).localeCompare(memberName(b),'pl'))].filter(Boolean).map(i=>'<option value="'+esc(i)+'">'+esc(memberName(i))+(i===T.me?' (Ty)':'')+'</option>').join('');$('mAss').value=cur;$('mAss').dataset.want='';$('mAss').disabled=mRO}
+  fillLists();autoVals={};$('mCliHint').hidden=true;
+  {const sel=$('mVeh'),p=sel.dataset.plate;fillMVeh();if(p){const o=[...sel.options].find(o=>o.value&&normPlate(o.dataset.plate)===normPlate(p));if(o){o.disabled=false;sel.value=o.value;fillMVeh()}}}
+  mFocus=document.activeElement;$('mDlg').hidden=false;(mRO?$('mCancel'):$('mCli')).focus()}
+function closeM(){acHide();$('mDlg').hidden=true;resetM();mFocus?.focus?.()}
+$('mX').addEventListener('click',closeM);
+$('mDlg').addEventListener('click',e=>{if(e.target.id==='mDlg')closeM()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('mDlg').hidden&&$('mCliAc').hidden)closeM()});
+// trasa w Google Maps do miejsca spotkania (otwiera się w nowej karcie lub w aplikacji Mapy na telefonie)
+function navUpdate(){
+  const place=$('mPlace').value.trim(),city=$('mCity').value.trim();
+  const online=/^(online|teams|zoom|meet)/i.test(place);
+  const dest=online?'':[place,city].filter(Boolean).join(', ');
+  $('mNav').hidden=!dest;
+  if(dest){$('mNavA').href='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dest);$('mNavT').textContent='Cel: '+dest}
+}
+for(const id of ['mPlace','mCity'])$(id).addEventListener('input',navUpdate);
+function fillM(m){$('mCity').value=m.city||'';$('mVeh').dataset.plate=m.plate||'';$('mCli').value=m.client;$('mDate').value=m.date;$('mTime').value=m.time;$('mDur').value=String(m.dur||60);$('mTel').value=m.contact||'';$('mPlace').value=m.place||'';$('mTopic').value=m.topic||'';$('mNote').value=m.note||''}
+$('mForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(mRO)return;
+  const target=T.on?($('mAss').value||T.me):'__me',from=mOwner||target;
+  const old=mEdit?listFor(from).find(m=>m.id===mEdit):null,mine=listFor(target);
+  const vSel=$('mVeh').value,vObj=vSel==='__p'?{id:'',plate:$('mVeh').dataset.plate}:getV(vSel);
+  const o={vid:vObj?.id||'',plate:vObj?.plate||'',id:mEdit||uid(),client:$('mCli').value.trim(),date:$('mDate').value,time:$('mTime').value,dur:Number($('mDur').value),contact:$('mTel').value.trim(),place:$('mPlace').value.trim(),city:$('mCity').value.trim(),topic:$('mTopic').value.trim(),note:$('mNote').value.trim(),done:old?.done||false,by:old?.by||(T.on?T.me:'')};
+  const err=[];if(!o.client)err.push('podaj klienta');if(!o.date)err.push('podaj datę');if(!o.time)err.push('podaj godzinę');
+  if(err.length){$('mErr').textContent='Popraw: '+err.join(', ')+'.';return}
+  const vb=o.plate&&vehBusy(o.plate,o.date,o.time,o.dur,o.id);
+  if(vb){$('mErr').textContent='Pojazd '+o.plate+' jest zarezerwowany: '+whoOfM(vb)+', '+vb.time+'–'+endT(vb)+'. Wybierz inny pojazd lub godzinę.';fillMVeh();return}
+  const clash=mine.find(m=>m.id!==o.id&&!m.done&&m.date===o.date&&overlap(m,o));
+  if(clash&&$('mErr').dataset.warn!==o.date+o.time+target){$('mErr').dataset.warn=o.date+o.time+target;$('mErr').textContent='Koliduje ze spotkaniem '+(target===T.me||target==='__me'?'Twoim':'pracownika '+memberName(target))+': '+clash.client+' o '+clash.time+'. Kliknij ponownie, aby zapisać mimo to.';return}
+  delete $('mErr').dataset.warn;
+  const was=mEdit;
+  try{await mPut(o,target);if(was&&T.on&&from!==target)await mDelete(o.id,from);wk0=monday(parseD(o.date));closeM();renderM();toast((was?'Zmieniono spotkanie':'Dodano: '+o.client+', '+fmtD(o.date)+' '+o.time)+(T.on&&target!==T.me?' – dla: '+memberName(target):''))}
+  catch(x){console.log(x);$('mErr').textContent=x?.code==='invalid_argument'?'Nie masz uprawnień do dopisywania – poproś właściciela o dostęp „Contributor” lub wyższy.':'Nie udało się zapisać. Spróbuj ponownie.'}
+});
+$('mDone').addEventListener('click',async()=>{const m=listFor(mOwner||T.me).find(x=>x.id===mEdit);if(!m)return;try{await mPut({...m,done:!m.done},mOwner);closeM();toast(m.done?'Przywrócono spotkanie':'Oznaczono jako odbyte')}catch(_){toast('Nie udało się zapisać zmiany')}});
+$('mDel').addEventListener('click',async()=>{const sid=mOwner,m=listFor(sid||T.me).find(x=>x.id===mEdit);if(!m)return;try{await mDelete(m.id,sid);closeM();toast('Usunięto spotkanie: '+m.client,()=>mPut(m,sid))}catch(_){toast('Nie udało się usunąć')}});
+const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
+const overlap=(a,b)=>mins(a.time)<mins(b.time)+b.dur&&mins(b.time)<mins(a.time)+(a.dur||60);
+$('mCancel').addEventListener('click',closeM);
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+let wk0=monday(new Date());
+const goWeek=n=>{wk0=new Date(wk0.getFullYear(),wk0.getMonth(),wk0.getDate()+7*n);renderM()};
+$('wkPrev').addEventListener('click',()=>goWeek(-1));
+$('wkNext').addEventListener('click',()=>goWeek(1));
+$('wkNow').addEventListener('click',()=>{wk0=monday(new Date());renderM()});
+$('wkGo').addEventListener('change',()=>{const v=$('wkGo').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return;wk0=monday(parseD(v));renderM();toast('Tydzień z dniem '+fmtD(v))});
+const endT=m=>{const x=mins(m.time)+(m.dur||60);return pad(Math.floor(x/60)%24)+':'+pad(x%60)};
+function renderM(){
+  const t=today(),byT=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
+  const days=[...Array(7)].map((_,i)=>new Date(wk0.getFullYear(),wk0.getMonth(),wk0.getDate()+i));
+  const ds=days.map(dstr),inW=m=>m.date>=ds[0]&&m.date<=ds[6];
+  // wiersze: najpierw Ty, potem pozostali alfabetycznie
+  const rows=T.on?[...(T.me?[T.me]:[]),...S.staff.map(x=>x.id).filter(id=>id!==T.me).sort((a,b)=>memberName(a).localeCompare(memberName(b),'pl'))]:['__me'];
+  const listOf=id=>(id==='__me'?S.meetings:(T.members[id]?.meetings||[])).slice().sort(byT);
+  const anyWE=rows.some(id=>listOf(id).some(m=>inW(m)&&(m.date===ds[5]||m.date===ds[6])));
+  const show=days.filter((d,i)=>i<5||anyWE);
+  const fri=days[4],ym=d=>pad(d.getDate())+'.'+pad(d.getMonth()+1);
+  $('wkLbl').textContent=ym(days[0])+' – '+ym(fri)+'.'+fri.getFullYear();
+  $('wkNow').hidden=ds[0]===dstr(monday(new Date()));
+  if(!$('wkGo').value||$('wkGo').value<ds[0]||$('wkGo').value>ds[6])$('wkGo').value=ds[0];
+  // statystyki – moje spotkania
+  const all=myM().slice().sort(byT),up=all.filter(m=>m.date>=t&&!m.done);
+  const nowM=new Date().getHours()*60+new Date().getMinutes();
+  const next=up.find(m=>m.date>t||mins(m.time)+(m.dur||60)>=nowM);
+  const pl=n=>n===1?'spotkanie':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?'spotkania':'spotkań';
+  const nW=all.filter(m=>inW(m)&&!m.done).length,nD=up.filter(m=>m.date===t).length;
+  const nTeam=T.on?rows.reduce((a,id)=>a+listOf(id).filter(m=>inW(m)&&!m.done).length,0):null;
+  $('mStats').innerHTML=[[String(nW),'moje '+pl(nW)+' w tym tygodniu','tydzień'],[String(nD),'moje dziś','dziś'],[next?(next.date===t?'dziś ':fmtD(next.date).slice(0,5)+' ')+next.time:'—',next?'następne: '+next.client:'brak zaplanowanych',next?next.client:'brak'],...(T.on?[[String(nTeam),pl(nTeam)+' zespołu w tym tygodniu','zespół']]:[])].map(([b,s,k])=>'<div class="stat" title="'+esc(s)+'"><b>'+esc(b)+'</b><span class="lg">'+esc(s)+'</span><span class="sh">'+esc(k)+'</span></div>').join('');
+  // komunikaty
+  const notes=[];
+  if(T.on&&!T.canWrite)notes.push('<span>Masz dostęp tylko do podglądu terminarza – aby dopisywać spotkania, poproś właściciela o dostęp „Contributor”.</span>');
+  if(T.on&&S.meetings.length&&!T.moved)notes.push('<span>Masz '+S.meetings.length+' '+pl(S.meetings.length)+' zapisane prywatnie, przed włączeniem terminarza zespołu.</span><button type="button" id="mMove" class="sm">Przenieś je do mojego wiersza</button>');
+  $('mNote2').hidden=!notes.length;$('mNote2').innerHTML=notes.join('');
+  // siatka
+  const g=$('mList');g.style.setProperty('--cols',show.length);
+  let h='<div class="hd nm">Pracownik</div>'+show.map(d=>'<div class="hd'+(dstr(d)===t?' today':'')+'"><b>'+esc(DN[d.getDay()].replace(/^./,c=>c.toUpperCase()))+'</b><span>'+esc(ym(d))+(dstr(d)===t?' · dziś':'')+'</span></div>').join('');
+  for(const id of rows){
+    const me=(T.on&&id===T.me)||id==='__me',ms=listOf(id).filter(inW);
+    h+='<div class="nm'+(me?' me':'')+'">'+esc(id==='__me'?(curD()?.name||'Moje spotkania'):memberName(id))+(me?'<small>Ty</small>':(T.on&&isAdmin()?'<small>MPK '+esc(S.staff.find(x=>x.id===id)?.mpk||'')+'</small>':''))+'</div>';
+    h+=show.map(d=>{const k=dstr(d),dm=ms.filter(m=>m.date===k);
+      return '<div class="cell'+(me?' me':'')+(k===t?' today':'')+'">'+dm.map(m=>'<button type="button" class="chip'+(me?' mine':'')+(m.done?' done':'')+'" data-mv="'+esc(id)+'|'+esc(m.id)+'" data-by="'+(T.on&&m.by&&m.by!==id?'1':'')+'" title="'+esc([m.time+'–'+endT(m),m.client,m.topic,m.place].filter(Boolean).join(' · '))+'">'+(T.on&&m.by&&m.by!==id?'<span class="by">Zaplanował(a): '+esc(memberName(m.by))+'</span>':'')+'<span class="tm">'+esc(m.time)+'–'+esc(endT(m))+(m.done?' · odbyte':'')+'</span><span class="cl">'+esc(m.client)+'</span>'+[['Temat',m.topic],['Miejsce',[m.city,m.place].filter(Boolean).join(', ')],['Kontakt',m.contact],['Pojazd',m.plate]].filter(x=>x[1]).map(([k,v])=>'<span class="pl"><i>'+k+':</i> '+esc(v)+'</span>').join('')+(m.note?'<span class="nt">'+esc(m.note)+'</span>':'')+'</button>').join('')+(T.canWrite&&(me||(T.on&&T.me))?'<button type="button" class="plus" data-add="'+k+'" data-for="'+esc(id)+'" aria-label="Dodaj spotkanie: '+esc(me?'Ty':memberName(id))+', '+esc(fmtD(k))+'">+ '+(me?'Dodaj':'Zaplanuj')+'</button>':'')+'</div>'}).join('');
+  }
+  g.innerHTML=h;
+}
+$('mList').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.add){resetM();$('mDate').value=b.dataset.add;if(T.on){$('mAss').dataset.want=b.dataset.for||T.me;if(b.dataset.for&&b.dataset.for!==T.me)$('mTitle').textContent='Zaplanuj spotkanie – '+memberName(b.dataset.for)}openM();return}
+  if(b.dataset.mv){
+    const [who,id]=b.dataset.mv.split('|'),me=(T.on&&who===T.me)||who==='__me';
+    const m=(who==='__me'?S.meetings:(T.members[who]?.meetings||[])).find(x=>x.id===id);if(!m)return;
+    resetM();fillM(m);
+    if(canEditM(who,m)){mEdit=id;mOwner=T.on?who:null;if(m.by&&m.by!==who&&T.on){$('mWho').hidden=false;$('mWho').textContent='Zaplanował(a): '+memberName(m.by)+(who!==T.me?' · w terminarzu: '+memberName(who):'')}$('mTitle').textContent='Edycja spotkania';$('mSave').textContent='Zapisz zmiany';$('mDone').hidden=false;$('mDone').textContent=m.done?'Przywróć':'Oznacz jako odbyte';$('mDel').hidden=false}
+    else{setRO(true);$('mTitle').textContent='Spotkanie – '+memberName(who);$('mWho').hidden=false;$('mWho').textContent=(m.done?'Odbyte · ':'')+'Wpis pracownika: '+memberName(who)+(m.by&&m.by!==who?', zaplanował(a): '+memberName(m.by):'')+' (tylko do podglądu).';mOwner=who}
+    openM();
+  }
+});
+$('mNote2').addEventListener('click',async e=>{
+  if(e.target.id!=='mMove')return;e.target.disabled=true;
+  let ok=0;for(const m of [...S.meetings]){try{await mPut(m);await store.del('meetings',m.id);ok++}catch(x){console.log(x)}}
+  T.moved=S.meetings.length===0;renderM();toast('Przeniesiono '+ok+' do wspólnego terminarza');
+});
+$('mIcs').addEventListener('click',()=>{
+  const up=myM().filter(m=>m.date>=today()&&!m.done);
+  if(!up.length){toast('Brak Twoich nadchodzących spotkań do eksportu');return}
+  const f=(d,t,add)=>{const [y,mo,da]=d.split('-').map(Number);const [h,mi]=t.split(':').map(Number);const x=new Date(y,mo-1,da,h,mi+add);return x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate())+'T'+pad(x.getHours())+pad(x.getMinutes())+'00'};
+  const tx=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/[,;]/g,c=>'\\'+c);
+  const st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const ev=up.map(m=>['BEGIN:VEVENT','UID:'+m.id+'@flota-spotkania','DTSTAMP:'+st,'DTSTART;TZID=Europe/Warsaw:'+f(m.date,m.time,0),'DTEND;TZID=Europe/Warsaw:'+f(m.date,m.time,m.dur||60),'SUMMARY:'+tx('Spotkanie: '+m.client+(m.topic?' – '+m.topic:'')),'LOCATION:'+tx([m.place,m.city].filter(Boolean).join(', ')),'DESCRIPTION:'+tx([m.contact,m.note].filter(Boolean).join('\n')),'END:VEVENT'].join('\r\n'));
+  save('spotkania-'+today()+'.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Flota i spotkania//PL','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n'),'Kalendarz');
+});
+
+/* ---------- profil i PIN ---------- */
+/* ---------- zdjęcia dokumentów pojazdu ---------- */
+// Na koncie Claude: magazyn plików artefaktu (assets); bez konta / w aplikacji na telefon: IndexedDB tej przeglądarki.
+const ATT={reg:'Dowód rejestracyjny',pol:'Polisa ubezpieczeniowa'};
+let assetsNS=null;
+const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('flota-pliki',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const tx=async(m,fn)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('f',m);const rq=fn(t.objectStore('f'));t.oncomplete=()=>res(rq.result);t.onerror=()=>rej(t.error)})};
+  return {put:(k,v)=>tx('readwrite',s=>s.put(v,k)),get:k=>tx('readonly',s=>s.get(k)),del:k=>tx('readwrite',s=>s.delete(k))}})();
+async function shrink(file){ // zdjęcie do najwyżej 2000 px, JPEG – czytelne, a lekkie
+  try{const bmp=await createImageBitmap(file);const sc=Math.min(1,2000/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.85))}catch(e){return file}
+}
+async function shrinkTo(file,max,q){try{const bmp=await createImageBitmap(file);const sc=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}catch(e){return null}}
+async function saveAtt(file){
+  if(mode==='db'&&FB.ok&&T.me){ // zdjęcie w bazie: dokument files/<id> (do ok. 700 KB)
+    let url=null;for(const [m,q] of [[1600,.8],[1400,.7],[1200,.62],[1000,.55],[800,.5]]){url=await shrinkTo(file,m,q);if(!url||url.length<700000)break}
+    if(!url)throw new Error('obraz');if(url.length>900000)throw new Error('za duże');
+    const id='f_'+uid();await FB.fs.doc('files/'+id).set({by:T.me,at:today(),data:url});urlCache[id]=url;return {id,kind:'fs',at:today()};
+  }
+  const blob=await shrink(file);
+  const id='f_'+uid();await idb.put(id,blob);return {id,kind:'idb',at:today()};
+}
+const urlCache={};
+async function attUrl(a){
+  if(a.kind==='asset')return '/_blob/'+encodeURIComponent(a.id);
+  if(urlCache[a.id])return urlCache[a.id];
+  if(a.kind==='fs'){try{const g=await FB.fs.doc('files/'+a.id).get();return g.exists?(urlCache[a.id]=g.data().data):null}catch(e){return null}}
+  try{const b=await idb.get(a.id);return b?(urlCache[a.id]=URL.createObjectURL(b)):null}catch(e){return null}
+}
+async function dropAtt(a){try{if(a.kind==='fs'){delete urlCache[a.id];await FB.fs.doc('files/'+a.id).delete()}else if(a.kind==='asset'){if(assetsNS)await assetsNS.delete(a.id)}else{await idb.del(a.id);if(urlCache[a.id]){URL.revokeObjectURL(urlCache[a.id]);delete urlCache[a.id]}}}catch(e){console.log(e)}}
+async function fillImgs(root){for(const img of root.querySelectorAll('img[data-a]')){const a=JSON.parse(img.dataset.a);const u=await attUrl(a);if(u)img.src=u;else img.alt='brak pliku na tym urządzeniu'}}
+// przeglądarka zdjęć
+let vw={list:[],i:0,title:''};
+async function showViewer(list,i,title){vw={list,i,title};$('viewer').hidden=false;$('viewer').classList.remove('full');await vwDraw();$('vwX').focus()}
+async function vwDraw(){const a=vw.list[vw.i];$('vwT').textContent=vw.title+(vw.list.length>1?' · '+(vw.i+1)+'/'+vw.list.length:'');$('vwImg').removeAttribute('src');$('vwImg').alt=vw.title;const u=await attUrl(a);if(u)$('vwImg').src=u;else $('vwImg').alt='Tego zdjęcia nie ma na tym urządzeniu';$('vwPrev').hidden=$('vwNext').hidden=vw.list.length<2}
+$('vwX').addEventListener('click',()=>{$('viewer').hidden=true});
+$('vwPrev').addEventListener('click',()=>{vw.i=(vw.i-1+vw.list.length)%vw.list.length;vwDraw()});
+$('vwNext').addEventListener('click',()=>{vw.i=(vw.i+1)%vw.list.length;vwDraw()});
+$('vwImg').addEventListener('click',()=>$('viewer').classList.toggle('full'));
+addEventListener('keydown',e=>{if($('viewer').hidden)return;if(e.key==='Escape'){e.stopImmediatePropagation();$('viewer').hidden=true}if(e.key==='ArrowRight')$('vwNext').click();if(e.key==='ArrowLeft')$('vwPrev').click()},true);
+// stan załączników w otwartym formularzu pojazdu
+let vAtt={reg:[],pol:[]},vAdded=[],vRemoved=[],vBusy=0;
+function renderVAtt(){
+  for(const k of Object.keys(ATT)){
+    const box=$('vAtt-'+k);
+    box.innerHTML=vAtt[k].map((a,i)=>'<div class="th"><button type="button" class="v" data-vw="'+k+':'+i+'" aria-label="'+esc(ATT[k])+' – zdjęcie '+(i+1)+'"><img alt="" data-a="'+esc(JSON.stringify(a))+'"></button><button type="button" class="rm" data-rm="'+k+':'+i+'" aria-label="Usuń zdjęcie">×</button></div>').join('');
+    fillImgs(box);
+  }
+  $('vAttHint').textContent=vBusy?'Zapisywanie zdjęć…':(mode==='db'&&assetsNS?'Zdjęcia zapisują się na Twoim koncie.':'Zdjęcia zapisują się tylko w tej przeglądarce na tym urządzeniu.');
+}
+$('vAttBox').addEventListener('change',async e=>{
+  const inp=e.target.closest('input[type=file]');if(!inp)return;const k=inp.dataset.att,files=[...inp.files];inp.value='';
+  for(const f of files){
+    if(!/^image\//.test(f.type)){toast('Dodaj zdjęcie (JPG, PNG, HEIC…)');continue}
+    vBusy++;renderVAtt();
+    try{const a=await saveAtt(f);vAtt[k].push(a);vAdded.push(a)}catch(err){console.log(err);toast('Nie udało się zapisać zdjęcia: '+(err?.message||'błąd'))}
+    vBusy--;renderVAtt();
+  }
+});
+$('vAttBox').addEventListener('click',e=>{
+  const v=e.target.closest('[data-vw]'),r=e.target.closest('[data-rm]');
+  if(v){const [k,i]=v.dataset.vw.split(':');showViewer(vAtt[k],+i,ATT[k])}
+  if(r){const [k,i]=r.dataset.rm.split(':');const [a]=vAtt[k].splice(+i,1);if(vAdded.includes(a)){vAdded=vAdded.filter(x=>x!==a);dropAtt(a)}else vRemoved.push(a);renderVAtt()}
+});
+
+/* ---------- zakładka Profile: pracownicy i pojazdy ---------- */
+function renderP(){
+  const ds=drivers(),vs=vehicles(),cd=curD(),cv=curV();
+  const item=(x,on,title,lines,pre)=>'<div class="pc'+(on?' on':'')+'"><div><div class="n">'+esc(title)+'</div>'+lines.filter(Boolean).map(l=>typeof l==='object'?'<div class="d'+(l.warn?' warn':'')+'">'+esc(l.txt)+'</div>':'<div class="d">'+esc(l)+'</div>').join('')+'</div>'+(on?'<span class="tag">domyślny</span>':'<span></span>')+'<div class="acts">'+(on?'':'<button type="button" data-'+pre+'a="'+esc(x.id)+'">Ustaw jako domyślny</button>')+'<button type="button" data-'+pre+'e="'+esc(x.id)+'">Edytuj</button><button type="button" data-'+pre+'x="'+esc(x.id)+'">Usuń</button></div></div>';
+  if(T.on){
+    const adm=isAdmin();
+    $('dNew').hidden=!adm;
+    $('dList').innerHTML=(adm?'':'<p class="hint">Listę pracowników zmienia administrator. Swoje hasło zmienisz przyciskiem „Zmień hasło” na swojej karcie.</p>')+(ds.length?ds.map(d=>{const st=S.staff.find(x=>x.id===d.id)||{},on=d.id===T.me;
+      return '<div class="pc'+(on?' on':'')+'"><div><div class="n">'+esc(d.name||'Bez nazwiska')+'</div>'+(adm||on?'<div class="d">Login (MPK): '+esc(d.mpk||'—')+'</div><div class="d">'+(st.admin?'administrator':'pracownik')+'</div>':(st.admin?'<div class="d">administrator</div>':''))+'</div>'+(on?'<span class="tag">zalogowany</span>':'<span></span>')+((adm||on)?'<div class="acts">'+(on?'<button type="button" data-pw="1">Zmień hasło</button>':'')+(adm?'<button type="button" data-de="'+esc(d.id)+'">Edytuj</button>'+(on?'':'<button type="button" data-dx="'+esc(d.id)+'">Usuń</button>'):'')+'</div>':'')+'</div>'}).join(''):'<div class="empty">Brak pracowników.</div>');
+  }else{
+  $('dNew').hidden=false;
+  $('dList').innerHTML=ds.length?ds.map(d=>item(d,cd&&d.id===cd.id,d.name||'Bez nazwiska',[d.mpk?'MPK '+d.mpk:'brak MPK'],'d')).join(''):'<div class="empty">Brak pracowników. Dodaj imię i nazwisko z MPK.</div>';
+  }
+  $('vList').innerHTML=vs.length?vs.map(v=>item(v,cv&&v.id===cv.id,v.plate||'Pojazd bez numeru',[[v.car,v.fuel||'ON',v.card?'karta •••• '+v.card:''].filter(Boolean).join(' · '),'Przebieg: '+(lastKm(v.id)?num(lastKm(v.id))+' km'+(v.kmDate?' · z tankowania '+fmtD(v.kmDate):''):'—'),inspInfo(v)||'Brak terminu przeglądu',getPin(v.id)?'PIN zapisany na tym urządzeniu':'brak PIN-u na tym urządzeniu'],'v').replace('<div class="acts">','<div class="docs">'+Object.keys(ATT).map(k=>(v.att?.[k]?.length?'<button type="button" data-doc="'+esc(v.id)+':'+k+'">'+esc(ATT[k])+' ('+v.att[k].length+')</button>':'<span class="d">'+esc(ATT[k])+': brak zdjęć</span>')).join('')+'</div><div class="acts">')).join(''):'<div class="empty">Brak pojazdów. Dodaj numer rejestracyjny, rodzaj paliwa i kartę flotową z PIN-em.</div>';
+}
+let dEdit=null,vEdit=null,pFocus=null;
+function openD(d){dEdit=d?d.id:null;pFocus=document.activeElement;$('dForm').reset();$('dErr').textContent='';$('dTitle').textContent=d?'Edycja pracownika':'Nowy pracownik';if(d){$('dName').value=d.name||'';$('dMpk').value=d.mpk||''}
+  $('dPassBox').hidden=!T.on;$('dAdm').checked=!!(d&&S.staff.find(x=>x.id===d.id)?.admin);$('dPassHint').textContent=d?'Hasło zmienia sam pracownik: Profile → Zmień hasło.':'Hasło co najmniej 6 znaków. Przekaż je pracownikowi osobiście.';
+  $('dPassF').hidden=!!d;$('dMpk').readOnly=!!(d&&T.on);
+  $('dDlg').hidden=false;$('dName').focus()}
+function closeD(){$('dDlg').hidden=true;$('dForm').reset();dEdit=null;pFocus?.focus?.()}
+function openV(v){
+  vEdit=v?v.id:null;pFocus=document.activeElement;$('vForm').reset();$('vErr').textContent='';$('vTitle').textContent=v?'Edycja pojazdu':'Nowy pojazd';
+  if(v){$('vPlate').value=v.plate||'';$('vCar').value=v.car||'';$('vFuel').value=v.fuel||'ON';$('vKm0').value=lastKm(v.id)||'';$('vCard').value=v.card||'';$('vInsp').value=v.insp||''}
+  vAtt={reg:[...(v?.att?.reg||[])],pol:[...(v?.att?.pol||[])]};vAdded=[];vRemoved=[];renderVAtt();
+  const has=v&&getPin(v.id);$('vPinDel').hidden=!has;
+  $('vPinHint').textContent=has?'PIN jest zapisany na tym urządzeniu – zostaw pole puste, aby go nie zmieniać.':'PIN zostaje tylko w tej przeglądarce, nie trafia na inne urządzenia.';
+  $('vDlg').hidden=false;$('vPlate').focus();
+}
+function closeV(){for(const a of vAdded)dropAtt(a);vAdded=[];vRemoved=[];$('vDlg').hidden=true;$('vForm').reset();vEdit=null;pFocus?.focus?.()}
+$('dNew').addEventListener('click',()=>openD(null));$('vNew').addEventListener('click',()=>openV(null));
+$('dX').addEventListener('click',closeD);$('dCancel').addEventListener('click',closeD);
+$('vX').addEventListener('click',closeV);$('vCancel').addEventListener('click',closeV);
+$('dDlg').addEventListener('click',e=>{if(e.target.id==='dDlg')closeD()});
+$('vDlg').addEventListener('click',e=>{if(e.target.id==='vDlg')closeV()});
+addEventListener('keydown',e=>{if(e.key!=='Escape'||!$('viewer').hidden)return;if(!$('dDlg').hidden)closeD();if(!$('vDlg').hidden)closeV()});
+$('vPinDel').addEventListener('click',()=>{if(!vEdit)return;delPin(vEdit);$('vPinDel').hidden=true;$('vPinHint').textContent='PIN usunięty z tego urządzenia.';toast('Usunięto PIN z urządzenia');render()});
+$('dForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const d={id:dEdit||uid(),name:$('dName').value.trim(),mpk:$('dMpk').value.trim()};
+  if(!d.name){$('dErr').textContent='Podaj imię i nazwisko.';return}
+  if(T.on){
+    const mpk=normMpk(d.mpk),pw=$('dPass').value,old=S.staff.find(x=>x.id===dEdit);
+    if(!isAdmin()){$('dErr').textContent='Tylko administrator może zmieniać listę pracowników.';return}
+    if(!mpk){$('dErr').textContent='Podaj MPK – to login pracownika.';return}
+    if(old&&normMpk(old.mpk)!==mpk){$('dErr').textContent='MPK jest loginem – nie można go zmienić. Aby zmienić MPK, usuń pracownika i dodaj go ponownie.';return}
+    if(S.staff.some(x=>x.id!==d.id&&normMpk(x.mpk)===mpk)){$('dErr').textContent='Ten MPK jest już loginem innego pracownika. Każdy pracownik musi mieć inny MPK.';return}
+    const back=!old&&S.staffAll.find(x=>x.removed&&normMpk(x.mpk)===mpk);
+    if(!old&&!back&&!pw){$('dErr').textContent='Ustaw hasło dla nowego pracownika.';return}
+    if(pw&&pw.length<6){$('dErr').textContent='Hasło musi mieć co najmniej 6 znaków.';return}
+    if(pw&&pw!==$('dPass2').value){$('dErr').textContent='Hasła się różnią.';return}
+    const admin=$('dAdm').checked;
+    if(!admin&&old?.admin&&!S.staff.some(x=>x.id!==d.id&&x.admin)){$('dErr').textContent='Musi zostać co najmniej jeden administrator.';return}
+    $('dSave').disabled=true;
+    try{
+      if(old){await FB.fs.doc('staff/'+old.id).set({...old,name:d.name,admin});closeD();toast('Zapisano pracownika');return}
+      if(back){await FB.fs.doc('staff/'+back.id).set({...back,name:d.name,admin,removed:false});closeD();toast('Przywrócono konto pracownika – login: '+mpk+', hasło bez zmian.');return}
+      // nowe konto w Firebase Authentication – osobna instancja, żeby administrator nie został wylogowany
+      const sec=firebase.apps.find(x=>x.name==='dodaj')||firebase.initializeApp(FBCFG,'dodaj'),sa=sec.auth();
+      try{await sa.setPersistence(firebase.auth.Auth.Persistence.NONE)}catch(e){}
+      let id;
+      try{id=(await sa.createUserWithEmailAndPassword(mpkEmail(mpk),pw)).user.uid}
+      catch(x){if(!/email-already-in-use/.test(x?.code||''))throw x;
+        try{id=(await sa.signInWithEmailAndPassword(mpkEmail(mpk),pw)).user.uid}catch(y){$('dErr').textContent='Ten MPK ma już konto w bazie z innym hasłem. Podaj jego dotychczasowe hasło albo wybierz inny MPK.';return}}
+      try{await sa.signOut()}catch(e){}
+      await FB.fs.doc('staff/'+id).set({id,name:d.name,mpk,admin,since:today()});
+      closeD();toast('Dodano pracownika – login: '+mpk);
+    }catch(x){console.log(x);$('dErr').textContent=x?.code==='permission-denied'?'Brak uprawnień – tylko administrator dodaje pracowników.':x?.code?authMsg(x):'Nie udało się zapisać.'}
+    finally{$('dSave').disabled=false}
+    return;
+  }
+  try{await store.put('drivers',d);const first=!dEdit&&drivers().length<=1;closeD();if(first||!actD)setActD(d.id);else render();toast('Zapisano pracownika')}catch(_){$('dErr').textContent='Nie udało się zapisać.'}
+});
+$('vForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const card=$('vCard').value.trim(),pin=$('vPin').value.trim();
+  if(card&&!/^\d{4}$/.test(card)){$('vErr').textContent='Podaj tylko 4 ostatnie cyfry karty (nie cały numer).';return}
+  if(pin&&!/^\d{4,8}$/.test(pin)){$('vErr').textContent='PIN to 4–8 cyfr.';return}
+  const old=vEdit?getV(vEdit):null,kmIn=Number($('vKm0').value)||0,hasR=old&&S.refuels.some(x=>vidOf(x)===old.id);
+  const v={id:vEdit||uid(),plate:$('vPlate').value.trim().toUpperCase(),car:$('vCar').value.trim(),fuel:$('vFuel').value,km0:hasR?(Number(old.km0)||0):kmIn,km:kmIn,kmDate:kmIn===Number(old?.km)?(old?.kmDate||null):null,card,insp:$('vInsp').value||''};
+  if(!v.plate&&!v.car){$('vErr').textContent='Podaj numer rejestracyjny albo nazwę pojazdu.';return}
+  if(vBusy){$('vErr').textContent='Poczekaj, aż zdjęcia się zapiszą.';return}
+  v.att={reg:vAtt.reg,pol:vAtt.pol};
+  try{
+    await store.put('vehicles',v);
+    const gone=vRemoved;vAdded=[];vRemoved=[];for(const a of gone)dropAtt(a);
+    if(pin&&!setPin(v.id,pin))toast('Przeglądarka nie pozwala zapisać PIN-u – zostanie do zamknięcia strony.');
+    const first=!vEdit&&vehicles().length<=1;closeV();if(first||!actV)setActV(v.id);else render();toast('Zapisano pojazd');
+  }catch(_){$('vErr').textContent='Nie udało się zapisać.'}
+});
+async function removeItem(col,x,label){
+  try{
+    await store.put(col,{id:x.id,deleted:true}); // ukrywa też wersję z dawnego profilu
+    if(col==='drivers'&&actD===x.id){actD=null;LS.set('fm.actD',null)}
+    if(col==='vehicles'&&actV===x.id){actV=null;LS.set('fm.actV',null)}
+    render();toast('Usunięto: '+label+' (tankowania zostają w historii)',()=>store.put(col,x));
+  }catch(_){toast('Nie udało się usunąć')}
+}
+$('dList').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pw){openPw();return}const id=b.dataset.da||b.dataset.de||b.dataset.dx,d=getD(id);if(!d)return;
+  if(b.dataset.da){fOvD=null;setActD(id);toast('Domyślny pracownik do tankowania: '+(d.name||''))}
+  if(b.dataset.de)openD(d);
+  if(b.dataset.dx){if(T.on){const st=S.staff.find(x=>x.id===id);if(!isAdmin())return;if(st.id===T.me){toast('Nie możesz usunąć własnego konta, gdy jesteś zalogowany.');return}if(st.admin&&!S.staff.some(x=>x.id!==id&&x.admin)){toast('Nie można usunąć ostatniego administratora.');return}T.db.doc('staff/'+id).set({...st,removed:true}).then(()=>toast('Usunięto pracownika '+(st.name||''),()=>T.db.doc('staff/'+id).set({...st,removed:false}))).catch(()=>toast('Nie udało się usunąć'));return}removeItem('drivers',d,d.name||'pracownik')}
+});
+$('vList').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.doc){const [id,k]=b.dataset.doc.split(':');const v=getV(id);if(v?.att?.[k]?.length)showViewer(v.att[k],0,ATT[k]+' · '+vLabel(v));return}const id=b.dataset.va||b.dataset.ve||b.dataset.vx,v=getV(id);if(!v)return;
+  if(b.dataset.va){fOvV=null;setActV(id);toast('Domyślny pojazd do tankowania: '+vLabel(v))}
+  if(b.dataset.ve)openV(v);
+  if(b.dataset.vx)removeItem('vehicles',v,vLabel(v));
+});
+let pinT;
+function hidePin(){clearTimeout(pinT);$('pinV').textContent='••••';$('pinBtn').textContent=getPin(curV()?.id)?'Pokaż PIN':'Dodaj PIN'}
+$('pinBtn').addEventListener('click',()=>{
+  if($('pinBtn').textContent==='Ukryj'){hidePin();return}
+  const v=curV();if(!v){openV(null);return}
+  const p=getPin(v.id);if(!p){openV(v);setTimeout(()=>$('vPin').focus(),50);return}
+  $('pinV').textContent=p;$('pinBtn').textContent='Ukryj';clearTimeout(pinT);pinT=setTimeout(hidePin,15000);
+});
+function renderCard(){
+  const v=curV()||{};$('cPlate').textContent=v.plate||(v.id?'—':'Dodaj pojazd');
+  $('cNo').textContent=v.card?' •••• '+v.card:'';$('cCar').textContent=v.car?' · '+v.car:'';
+  const lk=v.id?lastKm(v.id):0;$('cKm').textContent=lk?num(lk)+' km':'—';
+  const ii=inspInfo(v);$('cInsp').textContent=v.insp?fmtD(v.insp):'—';$('cInsp').style.color=ii&&ii.warn?'#ff6b6b':'';
+  if($('pinBtn').textContent!=='Ukryj')$('pinBtn').textContent=getPin(v.id)?'Pokaż PIN':'Dodaj PIN';
+}
+
+/* ---------- panel danych do terminala ---------- */
+let lastFocus=null;
+function showTerm(o){
+  const vid=o?vidOf(o):curV()?.id,did=o?didOf(o):curD()?.id,vv=getV(vid),dd=getD(did),p={mpk:dd?.mpk||o?.mpk||'',plate:vv?.plate||o?.plate||'',fuel:vv?.fuel||o?.fuel||''},pin=getPin(vid),pp={name:dd?.name||o?.name||''};
+  const rows=[['PIN',pin],['Przebieg (km)',o?String(o.km):''],['MPK',p.mpk]];
+  $('tSub').textContent=(o?(o.l>0?'Tankowanie '+fmtD(o.date)+' · '+num(o.l,2)+' l '+(o.fuel||p.fuel||''):'Myjnia '+fmtD(o.date))+(o.wash&&o.l>0?' + myjnia':''):'Brak zapisanych tankowań')+(pp.name?' · '+pp.name:'')+(p.plate?' · '+p.plate:'');
+  $('tRows').innerHTML=rows.map(([k,v],i)=>'<div class="ln"><div><span>'+esc(k)+'</span>'+(v?'<b>'+esc(v)+'</b>':'<b class="miss">'+(k==='PIN'?'brak PIN-u na tym urządzeniu':k==='MPK'?'brak MPK u pracownika':'brak wpisu')+'</b>')+'</div></div>').join('');
+  $('tRows').dataset.v=JSON.stringify(rows.map(r=>r[1]||''));
+  $('tProf').hidden=!!(pin&&p.mpk);$('tProf').dataset.vid=pin?'':(vid||'');$('tProf').dataset.did=p.mpk?'':(did||'');
+  tRec=o&&o.id?(S.refuels.find(r=>r.id===o.id)||o):null;tBusy=0;renderTAtt();
+  $('tNoteBox').hidden=!tRec;$('tNote').value=tRec?.note||'';$('tNoteHint').textContent='';
+  lastFocus=document.activeElement;$('term').hidden=false;$('tDone').focus();
+}
+function hideTerm(){saveTNote();$('term').hidden=true;$('tRows').innerHTML='';tRec=null;lastFocus?.focus?.()}
+/* kwit paliwowy – zdjęcia dodawane przy danych do terminala i zapisywane od razu do wpisu */
+let tRec=null,tBusy=0;
+function renderTAtt(){
+  const box=$('tAttBox');box.hidden=!tRec;if(!tRec)return;
+  const att=tRec.att||[];
+  $('tAttList').innerHTML=att.map((a,i)=>'<div class="th"><button type="button" class="v" data-tvw="'+i+'" aria-label="Kwit – zdjęcie '+(i+1)+'"><img alt="" data-a="'+esc(JSON.stringify(a))+'"></button><button type="button" class="rm" data-trm="'+i+'" aria-label="Usuń zdjęcie">×</button></div>').join('');
+  fillImgs($('tAttList'));
+  $('tAttHint').textContent=tBusy?'Zapisywanie zdjęcia…':(att.length?'Zdjęcie zapisane przy tym tankowaniu.':'Zrób zdjęcie kwitu – zapisze się przy tym tankowaniu.');
+}
+async function putTRec(att,extra){
+  const o={...tRec,att,...(extra||{})};await store.put('refuels',o);tRec=S.refuels.find(r=>r.id===o.id)||o;
+  if(fEdit===o.id)fAtt=att.slice();
+}
+async function saveTNote(){
+  if(!tRec)return;const v=$('tNote').value.trim();if(v===(tRec.note||''))return;
+  try{await putTRec((tRec.att||[]).slice(),{note:v});$('tNoteHint').textContent='Notatka zapisana.';renderR()}catch(x){$('tNoteHint').textContent='Nie udało się zapisać notatki.'}
+}
+$('tNote').addEventListener('change',saveTNote);
+$('tNote').addEventListener('input',()=>{$('tNoteHint').textContent=''});
+$('tAttBox').addEventListener('change',async e=>{
+  const inp=e.target.closest('input[type=file]');if(!inp||!tRec)return;const files=[...inp.files];inp.value='';
+  for(const f of files){
+    if(!/^image\//.test(f.type)){toast('Dodaj zdjęcie kwitu (JPG, PNG…)');continue}
+    tBusy++;renderTAtt();
+    try{const a=await saveAtt(f);try{await putTRec([...(tRec.att||[]),a])}catch(x){dropAtt(a);throw x}}catch(err){console.log(err);toast('Nie udało się zapisać zdjęcia')}
+    tBusy--;renderTAtt();
+  }
+  renderR();
+});
+$('tAttBox').addEventListener('click',async e=>{
+  const v=e.target.closest('[data-tvw]'),r=e.target.closest('[data-trm]');if(!tRec)return;
+  if(v)showViewer(tRec.att||[],+v.dataset.tvw,'Kwit paliwowy');
+  if(r){const att=(tRec.att||[]).slice(),[a]=att.splice(+r.dataset.trm,1);try{await putTRec(att);dropAtt(a);renderTAtt();renderR()}catch(x){toast('Nie udało się usunąć zdjęcia')}}
+});
+$('tDone').addEventListener('click',hideTerm);
+$('tProf').addEventListener('click',()=>{const v=getV($('tProf').dataset.vid),d=getD($('tProf').dataset.did);hideTerm();closeF();location.hash='profil';setTimeout(()=>{if(v)openV(v);else if(d)openD(d)},60)});
+$('term').addEventListener('click',e=>{if(e.target.id==='term')hideTerm()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('term').hidden)hideTerm()});
+$('tRows').addEventListener('click',async e=>{const b=e.target.closest('[data-cp]');if(!b)return;const v=JSON.parse($('tRows').dataset.v||'[]')[b.dataset.cp];try{await navigator.clipboard.writeText(v);b.textContent='Skopiowano'}catch(_){b.textContent='Niedostępne'}});
+$('fTermBtn').addEventListener('click',()=>{const r=filtRows();showTerm(r[r.length-1])});
+
+/* komunikat po zalogowaniu: przegląd techniczny w ciągu 7 dni lub po terminie (raz na logowanie / dzień) */
+let inspPending=true; // ustawiane przy otwarciu aplikacji i przy każdym zalogowaniu
+function inspAlert(){
+  if(!inspPending)return;
+  if(T.on&&!T.me)return;
+  if(!$('login').hidden||!$('inDlg').hidden)return;
+  const due=vehicles().map(v=>({v,i:inspInfo(v)})).filter(x=>x.i&&x.i.days<=7).sort((a,b)=>a.i.days-b.i.days);
+  if(!due.length){if(dataReady)inspPending=false;return} // dane już wczytane, nic do zgłoszenia
+  inspPending=false;
+  $('inList').innerHTML=due.map(({v,i})=>'<div class="inv'+(i.days<0?' late':'')+'"><b>'+esc(v.plate||v.car||'Pojazd')+'</b><em>'+esc(i.days<0?'po terminie '+(-i.days)+' dni':i.days===0?'dziś':i.days===1?'jutro':'za '+i.days+' dni')+'</em><span>'+esc([v.car,'przegląd do '+fmtD(v.insp)].filter(Boolean).join(' · '))+'</span></div>').join('');
+  $('inT').textContent=due.some(x=>x.i.days<0)?'Przegląd techniczny po terminie':'Zbliża się przegląd techniczny';
+  $('inDlg').hidden=false;$('inOk').focus();
+}
+const closeIn=()=>{$('inDlg').hidden=true};
+$('inForm').addEventListener('submit',e=>{e.preventDefault();closeIn()});
+$('inX').addEventListener('click',closeIn);
+$('inGo').addEventListener('click',()=>{closeIn();location.hash='profil'});
+$('inDlg').addEventListener('click',e=>{if(e.target.id==='inDlg')closeIn()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('inDlg').hidden)closeIn()});
+
+/* motyw: ciemny (domyślny) lub jasny – zapamiętany w tej przeglądarce */
+function applyTheme(t){document.documentElement.dataset.ui=t;try{localStorage.setItem('fm.theme',t)}catch(e){}$('themeBtn').textContent=t==='dark'?'Jasny motyw':'Ciemny motyw';$('themeBtn').setAttribute('aria-pressed',String(t==='light'));try{window.Android?.setTheme?.(t)}catch(e){}}
+$('themeBtn').addEventListener('click',()=>applyTheme(document.documentElement.dataset.ui==='light'?'dark':'light'));
+applyTheme(document.documentElement.dataset.ui==='light'?'light':'dark');
+
+function render(){setTimeout(inspAlert,0);fillSelects();renderCard();renderR();renderM();renderP();kmHint()}
+
+addEventListener('claude:export',e=>{e.detail.setRows('#fList',sortedR(null).map(x=>({Data:fmtD(x.date),'Przebieg km':x.km,Litry:x.l,Paliwo:x.fuel,'Do pełna':x.full?'tak':'nie',Myjnia:x.wash?'tak':'nie',Notatka:x.note||''})));e.detail.setRows('#mList',myM().map(m=>({Data:fmtD(m.date),Godzina:m.time,Klient:m.client,Temat:m.topic||'',Miejsce:m.place||'',Kontakt:m.contact||'',Odbyte:m.done?'tak':'nie'})))});
+
+resetF();resetM();route();render();init();
+}
+</script>
+</body>
+</html>
