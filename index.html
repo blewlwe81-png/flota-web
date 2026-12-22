@@ -442,7 +442,7 @@ td.n,th.n{text-align:right}
     </div>
       <h3 class="sideh3">Aplikacja</h3>
       <p class="hint" id="sync" style="margin:0 0 8px">Łączenie z zapisem danych…</p>
-      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 7.3</small></span></a>
+      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 7.4</small></span></a>
       <p class="hint">PIN-y kart zostają wyłącznie w tej przeglądarce na tym urządzeniu: nie trafiają do wspólnego zapisu danych ani na inne urządzenia.</p>
     </div>
   </div>
@@ -731,6 +731,30 @@ nav .tabs svg{display:none;width:22px;height:22px;fill:none;stroke:currentColor;
   #mStats .stat:nth-child(3) b{font-size:16px;line-height:20px}
   #mStats .stat .lg{display:none}
   #mStats .stat .sh{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+/* Tablet i średnie okna: użytkownik w górnym rzędzie, zakładki w drugim – nic na siebie nie nachodzi */
+@media(min-width:601px) and (max-width:1180px){
+  nav .wrap{flex-wrap:wrap;align-items:center;gap:6px 8px;overflow:visible}
+  nav .brand{display:block;order:0}
+  #themeBtn{order:1;margin-left:auto}
+  #who,#who:not([hidden]){order:2;width:auto;flex:0 1 auto;min-width:0;margin:0;padding:0;flex-wrap:nowrap}
+  #whoName{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #logout{flex:none}
+  nav .tabs{order:3;flex:1 0 100%}
+}
+/* Telefon obrócony poziomo: jak w pionie – wąski pasek u góry, zakładki na dole */
+@media(min-width:601px) and (max-width:1180px) and (max-height:500px) and (orientation:landscape){
+  nav .wrap{flex-wrap:nowrap;max-width:none;padding-top:2px;padding-bottom:2px;overflow:hidden}
+  nav .brand{font-size:15px;line-height:1;flex:none}
+  #who,#who:not([hidden]){font-size:13px;gap:8px}
+  #logout,#themeBtn{min-height:28px;padding:0 10px;font-size:12px;border-width:1px;flex:none}
+  #brSel{min-height:28px}
+  nav .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:2px 8px calc(2px + env(safe-area-inset-bottom,0px));gap:4px;box-shadow:0 -6px 18px rgb(0 0 0/.12)}
+  nav .tabs a{flex:1 1 0;justify-content:center;gap:6px;min-height:34px;padding:2px 4px;border-radius:8px;font-size:13px;font-weight:700}
+  nav .tabs svg{display:block;width:17px;height:17px;flex:none}
+  body{padding-bottom:calc(42px + env(safe-area-inset-bottom,0px))}
+  #toast{bottom:calc(48px + env(safe-area-inset-bottom,0px))}
+  main{padding-top:10px}
 }
 #login{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto}
 #login[hidden]{display:none}
@@ -1868,7 +1892,7 @@ $('bForm').addEventListener('submit',async e=>{
   try{
     await store.put('branches',{...(S.branches.find(b=>b.id===bEdit)||{}),id,name,city});
     closeB();
-    if(first){LS.set('fm.vb','*');T.scope=null;startScope();await new Promise(r=>setTimeout(r,1200));const n=await assignBr(id);if(!T.mine.br)await FB.fs.doc('staff/'+T.mine.id).set({...T.mine,br:id});LS.set('fm.vb',id);toast('Utworzono oddział '+name+(n?' – przypisano '+n+' wpisów':''))}
+    if(first){LS.set('fm.vb','*');T.scope=null;startScope();await new Promise(r=>setTimeout(r,1200));const n=await assignBr(id);if(!T.mine.br)await FB.fs.doc('staff/'+T.mine.id).set({...T.mine,br:id});LS.set('fm.vb',id);fillBrSel();startScope();render();toast('Utworzono oddział '+name+(n?' – przypisano '+n+' wpisów':''))}
     else toast('Zapisano oddział '+name);
   }catch(x){console.log(x);$('bErr').textContent='Nie udało się zapisać oddziału.'}
   finally{$('bSave').disabled=false}
@@ -1881,7 +1905,7 @@ $('brList').addEventListener('click',async e=>{
     try{const [a,v]=await Promise.all([FB.fs.collection('staff').where('br','==',id).get(),FB.fs.collection(base+'/lists/vehicles').where('br','==',id).get()]);
       const ns=a.docs.filter(d=>!d.data().removed).length,nv=v.docs.filter(d=>!d.data().deleted).length;
       if(ns||nv){toast('Oddział ma przypisanych '+ns+' pracowników i '+nv+' pojazdów – najpierw przenieś ich do innego oddziału.');return}
-      await store.put('branches',{...br,deleted:true});if(LS.get('fm.vb',null)===id)LS.set('fm.vb','*');toast('Usunięto oddział '+br.name,()=>store.put('branches',{...br,deleted:false}))}
+      await store.put('branches',{...br,deleted:true});if(LS.get('fm.vb',null)===id)LS.set('fm.vb','*');fillBrSel();startScope();render();toast('Usunięto oddział '+br.name,()=>store.put('branches',{...br,deleted:false}))}
     catch(x){console.log(x);toast('Nie udało się usunąć oddziału')}}
 });
 let dEdit=null,vEdit=null,pFocus=null;
@@ -1934,7 +1958,7 @@ $('dForm').addEventListener('submit',async e=>{
     if(!isSuper()&&old&&(old.id===T.superId||old.br!==myBr())){$('dErr').textContent='Możesz zmieniać tylko pracowników swojego oddziału.';return}
     $('dSave').disabled=true;
     try{
-      if(old){await FB.fs.doc('staff/'+old.id).set({...old,name:d.name,admin,br:br||old.br||''});if(old.id===T.me&&br!==old.br)LS.set('fm.vb',br);closeD();toast('Zapisano pracownika');return}
+      if(old){await FB.fs.doc('staff/'+old.id).set({...old,name:d.name,admin,br:br||old.br||''});if(old.id===T.me&&br!==old.br){LS.set('fm.vb',br);fillBrSel();startScope();render()}closeD();toast('Zapisano pracownika');return}
       if(back){await FB.fs.doc('staff/'+back.id).set({...back,name:d.name,admin,br:br||back.br||'',removed:false});closeD();toast('Przywrócono konto pracownika – login: '+mpk+', hasło bez zmian.');return}
       // nowe konto w Firebase Authentication – osobna instancja, żeby administrator nie został wylogowany
       const sec=firebase.apps.find(x=>x.name==='dodaj')||firebase.initializeApp(FBCFG,'dodaj'),sa=sec.auth();
