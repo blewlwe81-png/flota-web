@@ -439,7 +439,7 @@ td.n,th.n{text-align:right}
     </div>
       <h3 class="sideh3">Aplikacja</h3>
       <p class="hint" id="sync" style="margin:0 0 8px">Łączenie z zapisem danych…</p>
-      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 7.0</small></span></a>
+      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 7.1</small></span></a>
       <p class="hint">PIN-y kart zostają wyłącznie w tej przeglądarce na tym urządzeniu: nie trafiają do wspólnego zapisu danych ani na inne urządzenia.</p>
     </div>
   </div>
@@ -1558,9 +1558,13 @@ function renderK(){
   const sum=list.reduce((a,t)=>a+tripKm(t),0);
   const mLit=S.refuels.filter(r=>r.date.slice(0,7)===kMon&&(!fv||vidOf(r)===fv)&&(fv||list.some(t=>t.vid===vidOf(r)))).reduce((a,r)=>a+(r.l||0),0);
   $('kStats').innerHTML=[[String(list.length),'przejazdy'],[String(drafts.length),'do uzupełn.'],[num(sum)+' km','w miesiącu'],[num(mLit,1)+' l','paliwo']].map(([b,s])=>'<div class="stat"><b>'+esc(b)+'</b><span>'+esc(s)+'</span></div>').join('');
+  // zadanie należy do bieżącego widoku oddziału, gdy jego pojazd jest w tym oddziale
+  // (zadania super administratora z pojazdem innego oddziału rozlicza się w widoku tamtego oddziału)
+  const vb=T.on?viewBr():'*';
+  const inView=x=>{if(!T.on||vb==='*')return true;const v=getV(x.vid);return !!v&&(v.br||'')===vb};
   // zadania z pojazdem do rozliczenia
   const linked=new Set(S.trips.map(t=>t.mid).filter(Boolean));
-  const todo=(T.on?teamMeetings():S.meetings.map(x=>({...x,_who:'__me'}))).filter(x=>x.date.slice(0,7)===kMon&&x.date<=today()&&x.vid&&!linked.has(x.id)&&(!fv||x.vid===fv)&&(!T.on||x._who===T.me||isAdmin())).sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+  const todo=(T.on?teamMeetings():S.meetings.map(x=>({...x,_who:'__me'}))).filter(x=>x.date.slice(0,7)===kMon&&x.date<=today()&&x.vid&&!linked.has(x.id)&&(!fv||x.vid===fv)&&inView(x)&&(!T.on||x._who===T.me||isAdmin())).sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
   $('kTodo').innerHTML=todo.length?'<div class="ktodo"><b>Zadania z pojazdem bez wpisu w karcie ('+todo.length+')</b>'+todo.map(x=>'<div class="ti"><span>'+esc(fmtD(x.date)+' '+x.time+' · '+x.client+(x.city?' ('+x.city+')':'')+' · '+(x.plate||''))+(T.on&&x._who!==T.me?' · '+esc(memberName(x._who)):'')+'</span><button type="button" data-kfrom="'+esc(x._who+'|'+x.id)+'">Dodaj do karty</button></div>').join('')+'</div>':'';
   let h='',day='';const rbt=refuelsByTrip(list);
   const RIC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 20h12M7.5 7h5v4h-5zM15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>';
