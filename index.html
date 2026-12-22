@@ -379,6 +379,11 @@ td.n,th.n{text-align:right}
 .kt .r{font-weight:700}.kt .p{font-size:14px}.kt .m{font-size:13px;color:var(--mut)}
 .kt .km{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.kt .km b{font-size:18px;display:block}
 .kt .acts{grid-column:1/-1;display:flex;gap:6px}.kt .acts button{min-height:34px;padding:0 10px;font-size:13px;border-width:1px}
+.kt .kf{display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:13px}
+.kt .kf svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kt .kf span{flex:1;min-width:0}
+.kt .kf button{min-height:30px;padding:0 8px;font-size:12px;border-width:1px;flex:none}
+.kday .kr{font-weight:600}
 .kfoot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
 </style>
 <section id="v-profil" hidden>
@@ -405,7 +410,7 @@ td.n,th.n{text-align:right}
     </div>
       <h3 class="sideh3">Aplikacja</h3>
       <p class="hint" id="sync" style="margin:0 0 8px">Łączenie z zapisem danych…</p>
-      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.8</small></span></a>
+      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.9</small></span></a>
       <p class="hint">PIN-y kart zostają wyłącznie w tej przeglądarce na tym urządzeniu: nie trafiają do wspólnego zapisu danych ani na inne urządzenia.</p>
     </div>
   </div>
@@ -733,7 +738,7 @@ body.locked{padding-bottom:0}
     <label id="lgPass2L" hidden>Powtórz hasło<input type="password" id="lgPass2" autocomplete="new-password"></label>
     <p class="err" id="lgErr"></p>
     <button class="pri" type="submit" id="lgBtn">Zaloguj</button>
-    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.8</small></span></a>
+    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.9</small></span></a>
   </form>
 </div>
 <div id="toast" hidden role="status"><span id="tMsg"></span><button id="tUndo" class="sm" type="button">Cofnij</button></div>
@@ -1393,7 +1398,25 @@ const MNF=['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sie
 const tripKm=t=>Math.max(0,(Number(t.km1)||0)-(Number(t.km0)||0));
 const drvName=id=>T.on?(memberName(id)||'—'):(getD(id)?.name||'—');
 const mPlaceTxt=m=>[m.place,m.city].filter(Boolean).join(', ');
-function kmStartFor(vid,date,exceptId){const prev=S.trips.filter(t=>t.vid===vid&&t.id!==exceptId&&t.date<=date).map(t=>Number(t.km1)||0);return Math.max(lastKm(vid),0,...prev)}
+function kmStartFor(vid,date,exceptId){
+  // stan licznika przed wyjazdem: przejazdy do tego dnia, tankowania z wcześniejszych dni, przebieg wpisany w pojeździe (jeśli sprzed tego dnia)
+  const v=getV(vid)||{},tr=S.trips.filter(t=>t.vid===vid&&t.id!==exceptId&&t.date<=date).map(t=>Number(t.km1)||0),rf=S.refuels.filter(r=>vidOf(r)===vid&&r.date<date).map(r=>Number(r.km)||0);
+  const vk=(!v.kmDate||v.kmDate<date)?Number(v.km)||0:0;
+  const best=Math.max(0,Number(v.km0)||0,vk,...tr,...rf);return best||lastKm(vid);
+}
+function refuelsByTrip(trips){
+  const out={};
+  for(const t of trips)out[t.id]=[];
+  const groups={};for(const t of trips){const k=t.date+'|'+t.vid;(groups[k]=groups[k]||[]).push(t)}
+  for(const [k,ts] of Object.entries(groups)){
+    const [d,vid]=k.split('|');
+    for(const r of S.refuels.filter(x=>x.date===d&&vidOf(x)===vid)){
+      const hit=ts.find(t=>r.km>=(t.km0||0)&&r.km<=(t.km1||0))||ts[0];out[hit.id].push(r);
+    }
+  }
+  return out;
+}
+const refTxt=r=>[r.l>0?num(r.l,2)+' l '+(r.fuel||''):'',r.km?'licznik '+num(r.km):'',r.full?'do pełna':'',r.wash?'myjnia':'',whoOf(r)].filter(Boolean).join(' · ');
 function lastFrom(){try{return localStorage.getItem('fm.tripFrom')||''}catch(e){return ''}}
 function renderK(){
   if(!$('kList'))return;
@@ -1403,16 +1426,17 @@ function renderK(){
   $('kVeh').value=vs.some(v=>v.id===cur)?cur:'';const fv=$('kVeh').value;
   const list=S.trips.filter(t=>t.date.slice(0,7)===kMon&&(!fv||t.vid===fv)).sort((a,b)=>a.date.localeCompare(b.date)||(a.km0||0)-(b.km0||0));
   const sum=list.reduce((a,t)=>a+tripKm(t),0);
-  $('kStats').innerHTML=[[String(list.length),'przejazdów'],[num(sum)+' km','przejechane w miesiącu'],[String(new Set(list.map(t=>t.date)).size),'dni z przejazdami']].map(([b,s])=>'<div class="stat"><b>'+esc(b)+'</b><span>'+esc(s)+'</span></div>').join('');
+  const mLit=S.refuels.filter(r=>r.date.slice(0,7)===kMon&&(!fv||vidOf(r)===fv)&&(fv||list.some(t=>t.vid===vidOf(r)))).reduce((a,r)=>a+(r.l||0),0);
+  $('kStats').innerHTML=[[String(list.length),'przejazdów'],[num(sum)+' km','przejechane w miesiącu'],[num(mLit,1)+' l','zatankowane w miesiącu']].map(([b,s])=>'<div class="stat"><b>'+esc(b)+'</b><span>'+esc(s)+'</span></div>').join('');
   // zadania z pojazdem do rozliczenia
   const linked=new Set(S.trips.map(t=>t.mid).filter(Boolean));
   const todo=(T.on?teamMeetings():S.meetings.map(x=>({...x,_who:'__me'}))).filter(x=>x.date.slice(0,7)===kMon&&x.date<=today()&&x.vid&&!linked.has(x.id)&&(!fv||x.vid===fv)&&(!T.on||x._who===T.me||isAdmin())).sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
   $('kTodo').innerHTML=todo.length?'<div class="ktodo"><b>Zadania z pojazdem bez wpisu w karcie ('+todo.length+')</b>'+todo.map(x=>'<div class="ti"><span>'+esc(fmtD(x.date)+' '+x.time+' · '+x.client+(x.city?' ('+x.city+')':'')+' · '+(x.plate||''))+(T.on&&x._who!==T.me?' · '+esc(memberName(x._who)):'')+'</span><button type="button" data-kfrom="'+esc(x._who+'|'+x.id)+'">Dodaj do karty</button></div>').join('')+'</div>':'';
-  let h='',day='';
+  let h='',day='';const rbt=refuelsByTrip(list);
   for(const t of list){
-    if(t.date!==day){day=t.date;const dsum=list.filter(x=>x.date===day).reduce((a,x)=>a+tripKm(x),0);h+='<div class="kday">'+esc(DN[parseD(day).getDay()].replace(/^./,c=>c.toUpperCase())+', '+fmtD(day)+' · '+num(dsum)+' km')+'</div>'}
+    if(t.date!==day){day=t.date;const dl=list.filter(x=>x.date===day),dsum=dl.reduce((a,x)=>a+tripKm(x),0),lit=dl.flatMap(x=>rbt[x.id]||[]).reduce((a,r)=>a+(r.l||0),0);h+='<div class="kday">'+esc(DN[parseD(day).getDay()].replace(/^./,c=>c.toUpperCase())+', '+fmtD(day)+' · '+num(dsum)+' km')+(lit?' <span class="kr">· zatankowano '+esc(num(lit,2))+' l</span>':'')+'</div>'}
     const v=getV(t.vid);
-    h+='<div class="kt"><div><div class="r">'+esc((t.from||'—')+' → '+(t.to||'—')+(t.back?' → '+(t.from||'')+' (powrót)':''))+'</div><div class="p">'+esc(t.purp||'')+'</div><div class="m">'+esc([v?vLabel(v):t.plate,drvName(t.did),'licznik '+num(t.km0||0)+' → '+num(t.km1||0),t.mid?'z zadania':'',t.note].filter(Boolean).join(' · '))+'</div></div><div class="km"><b>'+esc(num(tripKm(t)))+'</b>km</div><div class="acts"><button type="button" data-kte="'+esc(t.id)+'">Edytuj</button></div></div>';
+    h+='<div class="kt"><div><div class="r">'+esc((t.from||'—')+' → '+(t.to||'—')+(t.back?' → '+(t.from||'')+' (powrót)':''))+'</div><div class="p">'+esc(t.purp||'')+'</div><div class="m">'+esc([v?vLabel(v):t.plate,drvName(t.did),'licznik '+num(t.km0||0)+' → '+num(t.km1||0),t.mid?'z zadania':'',t.note].filter(Boolean).join(' · '))+'</div>'+(rbt[t.id]||[]).map(r=>'<div class="kf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 20h12M7.5 7h5v4h-5zM15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg><span><b>Tankowanie:</b> '+esc(refTxt(r))+'</span>'+(r.att?.length?'<button type="button" data-kkw="'+esc(r.id)+'">Kwit</button>':'')+'</div>').join('')+'</div><div class="km"><b>'+esc(num(tripKm(t)))+'</b>km</div><div class="acts"><button type="button" data-kte="'+esc(t.id)+'">Edytuj</button></div></div>';
   }
   $('kList').innerHTML=list.length?h:'<div class="empty">Brak przejazdów w tym miesiącu'+(fv?' dla wybranego pojazdu':'')+'. Dodaj przejazd przyciskiem „+ Przejazd” albo z zadania w terminarzu.</div>';
 }
@@ -1438,9 +1462,10 @@ function openTd(t,meet){
   const lm=t?.mid?{id:t.mid,client:(t.purp||'')}:meet;$('tdLink').hidden=!lm;$('tdLink').textContent=lm?'Powiązane z zadaniem: '+(meet?fmtD(meet.date)+' '+meet.time+' · '+meet.client:t.purp):'';
   kmHintTd();$('tdDlg').hidden=false;(meet&&!t?$('tdKm1'):$('tdFrom')).focus();
 }
-function kmHintTd(){const a=Number($('tdKm0').value)||0,b=Number($('tdKm1').value)||0;$('tdKmHint').textContent=b?(b>=a?'Przejechane: '+num(b-a)+' km':'Licznik powrotu jest mniejszy niż wyjazdu.'):'Wpisz stan licznika po powrocie – km policzą się same.'}
+function kmHintTd(){const a=Number($('tdKm0').value)||0,b=Number($('tdKm1').value)||0;const rf=S.refuels.filter(r=>r.date===$('tdDate').value&&vidOf(r)===$('tdVeh').value);$('tdKmHint').textContent=(b?(b>=a?'Przejechane: '+num(b-a)+' km':'Licznik powrotu jest mniejszy niż wyjazdu.'):'Wpisz stan licznika po powrocie – km policzą się same.')+(rf.length?' Tankowanie tego dnia: '+rf.map(refTxt).join('; ')+'.':'')}
 for(const id of ['tdKm0','tdKm1'])$(id).addEventListener('input',kmHintTd);
-$('tdVeh').addEventListener('change',()=>{if(!tdEdit){$('tdKm0').value=kmStartFor($('tdVeh').value,$('tdDate').value,null)||'';kmHintTd()}});
+$('tdVeh').addEventListener('change',()=>{if(!tdEdit){$('tdKm0').value=kmStartFor($('tdVeh').value,$('tdDate').value,null)||''}kmHintTd()});
+$('tdDate').addEventListener('change',kmHintTd);
 const closeTd=()=>{$('tdDlg').hidden=true;tdEdit=null;tdMeet=null};
 $('tdX').addEventListener('click',closeTd);$('tdCancel').addEventListener('click',closeTd);
 $('tdDlg').addEventListener('click',e=>{if(e.target.id==='tdDlg')closeTd()});
@@ -1459,14 +1484,15 @@ $('tdForm').addEventListener('submit',async e=>{
   catch(x){console.log(x);$('tdErr').textContent='Nie udało się zapisać. Spróbuj ponownie.'}
 });
 $('tdDel').addEventListener('click',async()=>{const t=S.trips.find(x=>x.id===tdEdit);if(!t)return;try{await store.del('trips',t.id);closeTd();toast('Usunięto przejazd z '+fmtD(t.date),()=>store.put('trips',t))}catch(x){toast('Nie udało się usunąć')}});
-$('kList').addEventListener('click',e=>{const b=e.target.closest('[data-kte]');if(b){const t=S.trips.find(x=>x.id===b.dataset.kte);if(t)openTd(t,null)}});
+$('kList').addEventListener('click',e=>{const k=e.target.closest('[data-kkw]');if(k){const r=S.refuels.find(x=>x.id===k.dataset.kkw);if(r?.att?.length)showViewer(r.att,0,'Kwit · '+fmtD(r.date));return}const b=e.target.closest('[data-kte]');if(b){const t=S.trips.find(x=>x.id===b.dataset.kte);if(t)openTd(t,null)}});
 $('kTodo').addEventListener('click',e=>{const b=e.target.closest('[data-kfrom]');if(!b)return;const [who,id]=b.dataset.kfrom.split('|');const m=listOf(who).find(x=>x.id===id);if(m)openTd(null,{...m,_who:who})});
 $('mTrip').addEventListener('click',()=>{const who=mOwner||(T.on?T.me:'__me'),m=listOf(who).find(x=>x.id===mEdit);if(!m)return;const t=S.trips.find(x=>x.mid===m.id);closeM();if(t)openTd(t,null);else openTd(null,{...m,_who:who})});
 $('kCsv').addEventListener('click',()=>{
   const fv=$('kVeh').value,list=S.trips.filter(t=>t.date.slice(0,7)===kMon&&(!fv||t.vid===fv)).sort((a,b)=>a.date.localeCompare(b.date)||(a.km0||0)-(b.km0||0));
   if(!list.length){toast('Brak przejazdów do eksportu');return}
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[['Lp.','Data','Pojazd','Kierowca','Trasa (skąd – dokąd)','Cel wyjazdu','Licznik wyjazd','Licznik powrót','Km'].map(q).join(';'),...list.map((t,i)=>[i+1,fmtD(t.date),getV(t.vid)?.plate||t.plate,drvName(t.did),(t.from||'')+' – '+(t.to||'')+(t.back?' – '+(t.from||''):''),t.purp,t.km0,t.km1,tripKm(t)].map(q).join(';')),['','','','','','','','Razem',list.reduce((a,t)=>a+tripKm(t),0)].map(q).join(';')];
+  const rbt=refuelsByTrip(list),lit=t=>(rbt[t.id]||[]).reduce((a,r)=>a+(r.l||0),0);
+  const rows=[['Lp.','Data','Pojazd','Kierowca','Trasa (skąd – dokąd)','Cel wyjazdu','Licznik wyjazd','Licznik powrót','Km','Tankowanie (l)','Tankowanie – szczegóły'].map(q).join(';'),...list.map((t,i)=>[i+1,fmtD(t.date),getV(t.vid)?.plate||t.plate,drvName(t.did),(t.from||'')+' – '+(t.to||'')+(t.back?' – '+(t.from||''):''),t.purp,t.km0,t.km1,tripKm(t),lit(t)?String(lit(t)).replace('.',','):'',(rbt[t.id]||[]).map(refTxt).join('; ')].map(q).join(';')),['','','','','','','','Razem',list.reduce((a,t)=>a+tripKm(t),0),String(list.reduce((a,t)=>a+lit(t),0)).replace('.',','),''].map(q).join(';')];
   save('karta-drogowa-'+kMon+(fv?'-'+(getV(fv)?.plate||'').replace(/\s/g,''):'')+'.csv','\ufeff'+rows.join('\r\n'),'Karta drogowa');
 });
 /* ---------- przesuwanie zadań między dniami (przeciągnij i upuść) ---------- */
