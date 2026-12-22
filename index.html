@@ -157,6 +157,12 @@ td.n,th.n{text-align:right}
 .tnote[hidden]{display:none}
 .wkgo{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
 .wkgo input{width:auto}
+.wkgoin{position:relative;display:flex;align-items:center;gap:6px}
+.wkgoin #wkGo{width:8.6em;font-variant-numeric:tabular-nums}
+.wkgoin #wkGo.bad{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+#wkPick{min-height:44px;width:44px;padding:0;display:grid;place-items:center;border-width:1px}
+#wkPick svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#wkGoD{position:absolute;right:0;bottom:0;width:44px;height:44px;opacity:0;pointer-events:none}
 .tnote{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:10px 12px;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px}
 .tscroll{overflow-x:auto;margin-bottom:22px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .tgrid{display:grid;grid-template-columns:minmax(130px,180px) repeat(var(--cols),minmax(160px,1fr));min-width:calc(180px + var(--cols)*160px)}
@@ -213,7 +219,7 @@ td.n,th.n{text-align:right}
       <span id="wkLbl"></span>
       <button type="button" id="wkNext" aria-label="Następny tydzień">›</button>
       <button type="button" id="wkNow">Ten tydzień</button>
-      <label class="wkgo">Przejdź do daty<input type="date" id="wkGo"></label>
+      <div class="wkgo"><label for="wkGo">Przejdź do daty</label><span class="wkgoin"><input id="wkGo" inputmode="numeric" placeholder="dd.mm.rrrr" maxlength="10" autocomplete="off" enterkeyhint="go"><button type="button" id="wkPick" aria-label="Wybierz datę z kalendarza"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><input type="date" id="wkGoD" tabindex="-1" aria-hidden="true"></span></div>
     </div>
   </div>
   <div class="stats" id="mStats"></div>
@@ -306,7 +312,7 @@ td.n,th.n{text-align:right}
     </div>
       <h3 class="sideh3">Aplikacja</h3>
       <p class="hint" id="sync" style="margin:0 0 8px">Łączenie z zapisem danych…</p>
-      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.5</small></span></a>
+      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.6</small></span></a>
       <p class="hint">PIN-y kart zostają wyłącznie w tej przeglądarce na tym urządzeniu: nie trafiają do wspólnego zapisu danych ani na inne urządzenia.</p>
     </div>
   </div>
@@ -634,7 +640,7 @@ body.locked{padding-bottom:0}
     <label id="lgPass2L" hidden>Powtórz hasło<input type="password" id="lgPass2" autocomplete="new-password"></label>
     <p class="err" id="lgErr"></p>
     <button class="pri" type="submit" id="lgBtn">Zaloguj</button>
-    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.5</small></span></a>
+    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.6</small></span></a>
   </form>
 </div>
 <div id="toast" hidden role="status"><span id="tMsg"></span><button id="tUndo" class="sm" type="button">Cofnij</button></div>
@@ -1208,7 +1214,31 @@ const goWeek=n=>{wk0=new Date(wk0.getFullYear(),wk0.getMonth(),wk0.getDate()+7*n
 $('wkPrev').addEventListener('click',()=>goWeek(-1));
 $('wkNext').addEventListener('click',()=>goWeek(1));
 $('wkNow').addEventListener('click',()=>{wk0=monday(new Date());renderM()});
-$('wkGo').addEventListener('change',()=>{const v=$('wkGo').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return;wk0=monday(parseD(v));renderM();toast('Tydzień z dniem '+fmtD(v))});
+// "Przejdź do daty": wpisywanie cyframi (dd.mm.rrrr, kropki dodają się same) albo wybór z kalendarza
+function goToDate(iso,quiet){wk0=monday(parseD(iso));renderM();$('wkGo').classList.remove('bad');if(document.activeElement===$('wkGo')){const el=$('wkGo');el.dataset.fresh='1';setTimeout(()=>el.select(),0)}if(!quiet)toast('Tydzień z dniem '+fmtD(iso))}
+function parseGo(txt,final){
+  const d=txt.replace(/\D/g,'');let dd,mm,yy;
+  if(d.length===8){dd=d.slice(0,2);mm=d.slice(2,4);yy=d.slice(4)}
+  else if(final&&d.length===6){dd=d.slice(0,2);mm=d.slice(2,4);yy='20'+d.slice(4)}
+  else if(final&&d.length===4){dd=d.slice(0,2);mm=d.slice(2,4);yy=String(new Date().getFullYear())}
+  else return null;
+  const iso=yy+'-'+mm+'-'+dd,x=parseD(iso);
+  return x&&!isNaN(x)&&x.getFullYear()===+yy&&x.getMonth()+1===+mm&&x.getDate()===+dd&&+yy>=2000&&+yy<=2100?iso:false;
+}
+$('wkGo').addEventListener('input',e=>{
+  const el=$('wkGo'),dig=el.value.replace(/\D/g,'').slice(0,8);
+  const f=dig.length>4?dig.slice(0,2)+'.'+dig.slice(2,4)+'.'+dig.slice(4):dig.length>2?dig.slice(0,2)+'.'+dig.slice(2):dig;
+  if(f!==el.value)el.value=f;
+  el.classList.remove('bad');
+  if(dig.length===8){const iso=parseGo(f,true);if(iso)goToDate(iso);else el.classList.add('bad')}
+});
+$('wkGo').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const iso=parseGo($('wkGo').value,true);if(iso)goToDate(iso);else{$('wkGo').classList.add('bad');toast('Wpisz datę jako dd.mm.rrrr, np. 15.03.2027')}const el=$('wkGo');el.dataset.fresh='1';setTimeout(()=>el.select(),0)}});
+$('wkGo').addEventListener('focus',()=>{const el=$('wkGo');el.dataset.fresh='1';setTimeout(()=>el.select(),0)});
+$('wkGo').addEventListener('beforeinput',e=>{const el=$('wkGo');if(e.inputType?.startsWith('insert')&&el.dataset.fresh&&el.selectionStart===el.selectionEnd){el.value=''}delete el.dataset.fresh});
+$('wkGo').addEventListener('keydown',e=>{if(e.key==='Backspace'||e.key==='Delete')delete $('wkGo').dataset.fresh});
+$('wkGo').addEventListener('blur',()=>{const iso=parseGo($('wkGo').value,true);if(iso&&monday(parseD(iso)).getTime()!==wk0.getTime())goToDate(iso);else{$('wkGo').classList.remove('bad');renderM()}});
+$('wkPick').addEventListener('click',()=>{const d=$('wkGoD');d.value=dstr(wk0);try{d.showPicker()}catch(e){d.style.pointerEvents='auto';d.focus();d.click();setTimeout(()=>d.style.pointerEvents='none',500)}});
+$('wkGoD').addEventListener('change',()=>{const v=$('wkGoD').value;if(/^\d{4}-\d{2}-\d{2}$/.test(v))goToDate(v)});
 const endT=m=>{const x=mins(m.time)+(m.dur||60);return pad(Math.floor(x/60)%24)+':'+pad(x%60)};
 function renderM(){
   const t=today(),byT=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
@@ -1222,7 +1252,7 @@ function renderM(){
   const fri=days[4],ym=d=>pad(d.getDate())+'.'+pad(d.getMonth()+1);
   $('wkLbl').textContent=ym(days[0])+' – '+ym(fri)+'.'+fri.getFullYear();
   $('wkNow').hidden=ds[0]===dstr(monday(new Date()));
-  if(!$('wkGo').value||$('wkGo').value<ds[0]||$('wkGo').value>ds[6])$('wkGo').value=ds[0];
+  if(document.activeElement!==$('wkGo')){const cur=parseGo($('wkGo').value,true);if(!cur||cur<ds[0]||cur>ds[6])$('wkGo').value=fmtD(ds[0])}
   // statystyki – moje spotkania
   const all=myM().slice().sort(byT),up=all.filter(m=>m.date>=t&&!m.done);
   const nowM=new Date().getHours()*60+new Date().getMinutes();
