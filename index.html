@@ -26,7 +26,7 @@ button.sm{min-height:36px;padding:0 10px;font-size:14px}
 </style>
 <script>try{document.documentElement.dataset.ui=localStorage.getItem('fm.theme')||'dark'}catch(e){document.documentElement.dataset.ui='dark'}</script>
 </head>
-<body>
+<body class="locked">
 
 
 <style>
@@ -476,10 +476,14 @@ nav .tabs svg{display:none;width:22px;height:22px;fill:none;stroke:currentColor;
   #mStats .stat:nth-child(3) b{font-size:16px;line-height:20px}
   #mStats .stat .lg{display:none}
   #mStats .stat .sh{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
 #login{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto}
 #login[hidden]{display:none}
+body.locked>nav,body.locked>main,body.locked>footer,body.locked>dialog,body.locked .dlg{display:none!important}
+body.locked{padding-bottom:0}
 #lgForm{width:min(420px,100%)}
 #lgForm h2{margin:0}
+.lgBrand{margin:0 0 4px;font-weight:800;font-size:15px;letter-spacing:.02em;color:var(--mut)}
 #lgForm .brand{font-size:14px;color:var(--mut);margin:0}
 </style>
 <div id="inDlg" class="dlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="inT" aria-describedby="inList">
@@ -503,6 +507,7 @@ nav .tabs svg{display:none;width:22px;height:22px;fill:none;stroke:currentColor;
 </div>
 <div id="login" hidden role="dialog" aria-modal="true" aria-labelledby="lgT">
   <form class="box" id="lgForm" novalidate>
+    <p class="lgBrand">Flota i spotkania</p>
     <h2 id="lgT">Logowanie</h2>
     <p class="hint" id="lgSub" hidden></p>
     <label id="lgNameL" hidden>Imię i nazwisko<input id="lgName" autocomplete="name"></label>
@@ -553,7 +558,7 @@ const store={
     S.legacy={};LS.set('fm.profile',{});render();
   }
 };
-function useLocal(msg){
+function useLocal(msg){document.body.classList.remove("locked");
   mode='local';dataReady=true;
   S.refuels=LS.get('fm.refuels',[]);S.meetings=LS.get('fm.meetings',[]);S.profiles=LS.get('fm.profiles',[]);S.legacy=LS.get('fm.profile',{});S.drivers=LS.get('fm.drivers',[]);S.vehicles=LS.get('fm.vehicles',[]);
   $('sync').textContent=msg;render();
@@ -835,10 +840,10 @@ const memberName=sid=>S.staff.find(x=>x.id===sid)?.name||'Pracownik';
 const normMpk=v=>String(v||'').trim().toUpperCase().replace(/\s+/g,'');
 const rndHex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
 function checkSession(){
-  if(!T.on)return;
+  if(!T.on){document.body.classList.remove('locked');return}
   const st=T.uid&&S.staff.find(x=>x.id===T.uid);
-  if(st){if(T.me!==st.id){inspPending=true;if(T.loggedIn&&location.hash!=='#terminarz')location.hash='terminarz'}T.me=st.id;$('login').hidden=true;$('who').hidden=false;$('whoName').textContent=st.name+' · MPK '+st.mpk;return}
-  T.me=null;$('who').hidden=true;showLogin();
+  if(st){if(T.me!==st.id){inspPending=true;if(T.loggedIn&&location.hash!=='#terminarz')location.hash='terminarz'}T.me=st.id;$('login').hidden=true;document.body.classList.remove('locked');$('who').hidden=false;$('whoName').textContent=st.name+' · MPK '+st.mpk;return}
+  T.me=null;$('who').hidden=true;document.body.classList.add('locked');showLogin();
 }
 const authMsg=x=>{const c=x?.code||'';return /invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c)?'Nieprawidłowy MPK lub hasło.':/too-many-requests/.test(c)?'Za dużo prób logowania. Odczekaj chwilę i spróbuj ponownie.':/network/.test(c)?'Brak połączenia z internetem. Sprawdź sieć i spróbuj ponownie.':/weak-password/.test(c)?'Hasło jest za słabe – użyj co najmniej 6 znaków.':/email-already-in-use/.test(c)?'Ten MPK ma już konto w bazie.':'Nie udało się. Spróbuj ponownie.'};
 function showLogin(){
