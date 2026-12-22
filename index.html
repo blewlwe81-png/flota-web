@@ -379,6 +379,10 @@ td.n,th.n{text-align:right}
 .kt .r{font-weight:700}.kt .p{font-size:14px}.kt .m{font-size:13px;color:var(--mut)}
 .kt .km{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.kt .km b{font-size:18px;display:block}
 .kt .acts{grid-column:1/-1;display:flex;gap:6px}.kt .acts button{min-height:34px;padding:0 10px;font-size:13px;border-width:1px}
+.kt.draft{border-style:dashed;background:transparent}
+.kt .dtag{font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--mut)}
+.kt .dtag.due{border-color:var(--acc);color:var(--acc)}
+.kt .acts .pri{border-width:0}
 .kt .kf{display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:13px}
 .kt .kf svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kt .kf span{flex:1;min-width:0}
@@ -410,7 +414,7 @@ td.n,th.n{text-align:right}
     </div>
       <h3 class="sideh3">Aplikacja</h3>
       <p class="hint" id="sync" style="margin:0 0 8px">Łączenie z zapisem danych…</p>
-      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.9</small></span></a>
+      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 6.0</small></span></a>
       <p class="hint">PIN-y kart zostają wyłącznie w tej przeglądarce na tym urządzeniu: nie trafiają do wspólnego zapisu danych ani na inne urządzenia.</p>
     </div>
   </div>
@@ -738,7 +742,7 @@ body.locked{padding-bottom:0}
     <label id="lgPass2L" hidden>Powtórz hasło<input type="password" id="lgPass2" autocomplete="new-password"></label>
     <p class="err" id="lgErr"></p>
     <button class="pri" type="submit" id="lgBtn">Zaloguj</button>
-    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.9</small></span></a>
+    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 6.0</small></span></a>
   </form>
 </div>
 <div id="toast" hidden role="status"><span id="tMsg"></span><button id="tUndo" class="sm" type="button">Cofnij</button></div>
@@ -1302,11 +1306,11 @@ $('mForm').addEventListener('submit',async e=>{
   if(clash&&$('mErr').dataset.warn!==o.date+o.time+target){$('mErr').dataset.warn=o.date+o.time+target;$('mErr').textContent='Koliduje ze spotkaniem '+(target===T.me||target==='__me'?'Twoim':'pracownika '+memberName(target))+': '+clash.client+' o '+clash.time+'. Kliknij ponownie, aby zapisać mimo to.';return}
   delete $('mErr').dataset.warn;
   const was=mEdit;
-  try{await mPut(o,target);if(was&&T.on&&from!==target)await mDelete(o.id,from);wk0=monday(parseD(o.date));closeM();renderM();toast((was?'Zmieniono spotkanie':'Dodano: '+o.client+', '+fmtD(o.date)+' '+o.time)+(T.on&&target!==T.me?' – dla: '+memberName(target):''))}
+  try{await mPut(o,target);if(was&&T.on&&from!==target)await mDelete(o.id,from);syncDraftTrip(o,T.on?target:'__me');wk0=monday(parseD(o.date));closeM();renderM();toast((was?'Zmieniono spotkanie':'Dodano: '+o.client+', '+fmtD(o.date)+' '+o.time)+(T.on&&target!==T.me?' – dla: '+memberName(target):''))}
   catch(x){console.log(x);$('mErr').textContent=x?.code==='invalid_argument'?'Nie masz uprawnień do dopisywania – poproś właściciela o dostęp „Contributor” lub wyższy.':'Nie udało się zapisać. Spróbuj ponownie.'}
 });
 $('mDone').addEventListener('click',async()=>{const m=listFor(mOwner||T.me).find(x=>x.id===mEdit);if(!m)return;try{await mPut({...m,done:!m.done},mOwner);if(!m.done&&m.auto==='oil')oilDone(m.autoVid);closeM();toast(m.done?'Przywrócono spotkanie':'Oznaczono jako odbyte')}catch(_){toast('Nie udało się zapisać zmiany')}});
-$('mDel').addEventListener('click',async()=>{const sid=mOwner,m=listFor(sid||T.me).find(x=>x.id===mEdit);if(!m)return;try{await mDelete(m.id,sid);if(m.auto){const v=getV(m.autoVid);if(v)store.put('vehicles',{...v,autoSkip:[...(v.autoSkip||[]),m.id].slice(-30)}).catch(()=>{})}closeM();toast('Usunięto spotkanie: '+m.client,()=>mPut(m,sid))}catch(_){toast('Nie udało się usunąć')}});
+$('mDel').addEventListener('click',async()=>{const sid=mOwner,m=listFor(sid||T.me).find(x=>x.id===mEdit);if(!m)return;try{await mDelete(m.id,sid);dropDraftTrip(m.id);if(m.auto){const v=getV(m.autoVid);if(v)store.put('vehicles',{...v,autoSkip:[...(v.autoSkip||[]),m.id].slice(-30)}).catch(()=>{})}closeM();toast('Usunięto spotkanie: '+m.client,()=>mPut(m,sid))}catch(_){toast('Nie udało się usunąć')}});
 const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 const overlap=(a,b)=>mins(a.time)<mins(b.time)+b.dur&&mins(b.time)<mins(a.time)+(a.dur||60);
 $('mCancel').addEventListener('click',closeM);
@@ -1387,7 +1391,7 @@ $('mList').addEventListener('click',e=>{
     const [who,id]=b.dataset.mv.split('|'),me=(T.on&&who===T.me)||who==='__me';
     const m=(who==='__me'?S.meetings:(T.members[who]?.meetings||[])).find(x=>x.id===id);if(!m)return;
     resetM();fillM(m);
-    if(canEditM(who,m)){mEdit=id;mOwner=T.on?who:null;if(m.by&&m.by!==who&&T.on){$('mWho').hidden=false;$('mWho').textContent='Zaplanował(a): '+memberName(m.by)+(who!==T.me?' · w terminarzu: '+memberName(who):'')}$('mTitle').textContent='Edycja spotkania';$('mSave').textContent='Zapisz zmiany';$('mDone').hidden=false;$('mDone').textContent=m.done?'Przywróć':'Oznacz jako odbyte';$('mTrip').hidden=false;$('mTrip').textContent=S.trips.some(t=>t.mid===m.id)?'Karta drogowa ✓':'+ Karta drogowa';$('mDel').hidden=false}
+    if(canEditM(who,m)){mEdit=id;mOwner=T.on?who:null;if(m.by&&m.by!==who&&T.on){$('mWho').hidden=false;$('mWho').textContent='Zaplanował(a): '+memberName(m.by)+(who!==T.me?' · w terminarzu: '+memberName(who):'')}$('mTitle').textContent='Edycja spotkania';$('mSave').textContent='Zapisz zmiany';$('mDone').hidden=false;$('mDone').textContent=m.done?'Przywróć':'Oznacz jako odbyte';$('mTrip').hidden=false;{const tt=S.trips.find(t=>t.mid===m.id);$('mTrip').textContent=!tt?'+ Karta drogowa':tt.draft?'Karta drogowa – uzupełnij':'Karta drogowa ✓'}$('mDel').hidden=false}
     else{setRO(true);$('mTitle').textContent='Spotkanie – '+memberName(who);$('mWho').hidden=false;$('mWho').textContent=(m.done?'Odbyte · ':'')+'Wpis pracownika: '+memberName(who)+(m.by&&m.by!==who?', zaplanował(a): '+memberName(m.by):'')+' (tylko do podglądu).';mOwner=who}
     openM();
   }
@@ -1417,6 +1421,20 @@ function refuelsByTrip(trips){
   return out;
 }
 const refTxt=r=>[r.l>0?num(r.l,2)+' l '+(r.fuel||''):'',r.km?'licznik '+num(r.km):'',r.full?'do pełna':'',r.wash?'myjnia':'',whoOf(r)].filter(Boolean).join(' · ');
+// każde zadanie ma w karcie drogowej wpis „do uzupełnienia” (szkic) – aktualizowany razem z zadaniem, dopóki nie wpiszesz licznika
+async function syncDraftTrip(m,who){
+  try{
+    if(m.auto)return; // automatyczne przeglądy nie tworzą przejazdów
+    const t=S.trips.find(x=>x.mid===m.id);
+    if(t&&!t.draft)return; // przejazd już uzupełniony – nie zmieniamy
+    const v=getV(m.vid);
+    const d={...(t||{}),id:t?.id||'td_'+m.id,draft:true,mid:m.id,mown:who,date:m.date,vid:v?.id||'',plate:v?.plate||m.plate||'',did:who==='__me'?(curD()?.id||''):who,
+      from:t?.from||lastFrom(),to:mPlaceTxt(m),purp:m.client+(m.topic?' – '+m.topic:''),km0:null,km1:null,back:t?.back??true,by:t?.by||T.me||null};
+    if(t&&['date','vid','did','to','purp','mown'].every(k=>t[k]===d[k]))return;
+    await store.put('trips',d);
+  }catch(e){console.log('szkic',e)}
+}
+async function dropDraftTrip(mid){const t=S.trips.find(x=>x.mid===mid&&x.draft);if(t)try{await store.del('trips',t.id)}catch(e){}}
 function lastFrom(){try{return localStorage.getItem('fm.tripFrom')||''}catch(e){return ''}}
 function renderK(){
   if(!$('kList'))return;
@@ -1424,21 +1442,25 @@ function renderK(){
   const vs=vehicles(),cur=$('kVeh').value;
   $('kVeh').innerHTML='<option value="">Wszystkie pojazdy</option>'+vs.map(v=>'<option value="'+esc(v.id)+'">'+esc(vLabel(v))+'</option>').join('');
   $('kVeh').value=vs.some(v=>v.id===cur)?cur:'';const fv=$('kVeh').value;
-  const list=S.trips.filter(t=>t.date.slice(0,7)===kMon&&(!fv||t.vid===fv)).sort((a,b)=>a.date.localeCompare(b.date)||(a.km0||0)-(b.km0||0));
+  const all=S.trips.filter(t=>t.date.slice(0,7)===kMon&&(!fv||t.vid===fv||(t.draft&&!t.vid))).sort((a,b)=>a.date.localeCompare(b.date)||(a.km0||0)-(b.km0||0));
+  const list=all.filter(t=>!t.draft),drafts=all.filter(t=>t.draft);
   const sum=list.reduce((a,t)=>a+tripKm(t),0);
   const mLit=S.refuels.filter(r=>r.date.slice(0,7)===kMon&&(!fv||vidOf(r)===fv)&&(fv||list.some(t=>t.vid===vidOf(r)))).reduce((a,r)=>a+(r.l||0),0);
-  $('kStats').innerHTML=[[String(list.length),'przejazdów'],[num(sum)+' km','przejechane w miesiącu'],[num(mLit,1)+' l','zatankowane w miesiącu']].map(([b,s])=>'<div class="stat"><b>'+esc(b)+'</b><span>'+esc(s)+'</span></div>').join('');
+  $('kStats').innerHTML=[[String(list.length),'przejazdów'],[String(drafts.length),'do uzupełnienia'],[num(sum)+' km','przejechane w miesiącu'],[num(mLit,1)+' l','zatankowane w miesiącu']].map(([b,s])=>'<div class="stat"><b>'+esc(b)+'</b><span>'+esc(s)+'</span></div>').join('');
   // zadania z pojazdem do rozliczenia
   const linked=new Set(S.trips.map(t=>t.mid).filter(Boolean));
   const todo=(T.on?teamMeetings():S.meetings.map(x=>({...x,_who:'__me'}))).filter(x=>x.date.slice(0,7)===kMon&&x.date<=today()&&x.vid&&!linked.has(x.id)&&(!fv||x.vid===fv)&&(!T.on||x._who===T.me||isAdmin())).sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
   $('kTodo').innerHTML=todo.length?'<div class="ktodo"><b>Zadania z pojazdem bez wpisu w karcie ('+todo.length+')</b>'+todo.map(x=>'<div class="ti"><span>'+esc(fmtD(x.date)+' '+x.time+' · '+x.client+(x.city?' ('+x.city+')':'')+' · '+(x.plate||''))+(T.on&&x._who!==T.me?' · '+esc(memberName(x._who)):'')+'</span><button type="button" data-kfrom="'+esc(x._who+'|'+x.id)+'">Dodaj do karty</button></div>').join('')+'</div>':'';
   let h='',day='';const rbt=refuelsByTrip(list);
-  for(const t of list){
-    if(t.date!==day){day=t.date;const dl=list.filter(x=>x.date===day),dsum=dl.reduce((a,x)=>a+tripKm(x),0),lit=dl.flatMap(x=>rbt[x.id]||[]).reduce((a,r)=>a+(r.l||0),0);h+='<div class="kday">'+esc(DN[parseD(day).getDay()].replace(/^./,c=>c.toUpperCase())+', '+fmtD(day)+' · '+num(dsum)+' km')+(lit?' <span class="kr">· zatankowano '+esc(num(lit,2))+' l</span>':'')+'</div>'}
+  for(const t of all){
+    if(t.date!==day){day=t.date;const dl=list.filter(x=>x.date===day),dsum=dl.reduce((a,x)=>a+tripKm(x),0),lit=dl.flatMap(x=>rbt[x.id]||[]).reduce((a,r)=>a+(r.l||0),0);h+='<div class="kday">'+esc(DN[parseD(day).getDay()].replace(/^./,c=>c.toUpperCase())+', '+fmtD(day)+(dl.length?' · '+num(dsum)+' km':''))+(lit?' <span class="kr">· zatankowano '+esc(num(lit,2))+' l</span>':'')+'</div>'}
+    if(t.draft){
+      const v=getV(t.vid),past=t.date<=today();
+      h+='<div class="kt draft"><div><div class="r">'+esc((t.from||'?')+' → '+(t.to||'?'))+'</div><div class="p">'+esc(t.purp||'')+'</div><div class="m">'+esc([v?vLabel(v):'brak pojazdu',drvName(t.did),past?'do uzupełnienia: liczniki':'zaplanowany – uzupełnij po przejeździe'].join(' · '))+'</div></div><div class="km"><span class="dtag'+(past?' due':'')+'">'+(past?'Uzupełnij':'Plan')+'</span></div><div class="acts"><button type="button" class="'+(past?'pri':'')+'" data-kte="'+esc(t.id)+'">Uzupełnij przejazd</button></div></div>';continue}
     const v=getV(t.vid);
     h+='<div class="kt"><div><div class="r">'+esc((t.from||'—')+' → '+(t.to||'—')+(t.back?' → '+(t.from||'')+' (powrót)':''))+'</div><div class="p">'+esc(t.purp||'')+'</div><div class="m">'+esc([v?vLabel(v):t.plate,drvName(t.did),'licznik '+num(t.km0||0)+' → '+num(t.km1||0),t.mid?'z zadania':'',t.note].filter(Boolean).join(' · '))+'</div>'+(rbt[t.id]||[]).map(r=>'<div class="kf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 20h12M7.5 7h5v4h-5zM15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg><span><b>Tankowanie:</b> '+esc(refTxt(r))+'</span>'+(r.att?.length?'<button type="button" data-kkw="'+esc(r.id)+'">Kwit</button>':'')+'</div>').join('')+'</div><div class="km"><b>'+esc(num(tripKm(t)))+'</b>km</div><div class="acts"><button type="button" data-kte="'+esc(t.id)+'">Edytuj</button></div></div>';
   }
-  $('kList').innerHTML=list.length?h:'<div class="empty">Brak przejazdów w tym miesiącu'+(fv?' dla wybranego pojazdu':'')+'. Dodaj przejazd przyciskiem „+ Przejazd” albo z zadania w terminarzu.</div>';
+  $('kList').innerHTML=all.length?h:'<div class="empty">Brak przejazdów w tym miesiącu'+(fv?' dla wybranego pojazdu':'')+'. Dodaj przejazd przyciskiem „+ Przejazd” albo z zadania w terminarzu.</div>';
 }
 $('kPrev').addEventListener('click',()=>{const [y,m]=kMon.split('-').map(Number),d=new Date(y,m-2,1);kMon=d.getFullYear()+'-'+pad(d.getMonth()+1);renderK()});
 $('kNext').addEventListener('click',()=>{const [y,m]=kMon.split('-').map(Number),d=new Date(y,m,1);kMon=d.getFullYear()+'-'+pad(d.getMonth()+1);renderK()});
@@ -1454,12 +1476,12 @@ function openTd(t,meet){
   tdEdit=t?.id||null;tdMeet=meet||null;$('tdForm').reset();$('tdErr').textContent='';
   const vid=t?.vid||meet?.vid||(meet?defVehFor(meet._who):curV())?.id||meet?.vid;
   fillTdSel(t?.vid||meet?.vid||$('kVeh').value||curV()?.id,t?.did||(meet?(meet._who==='__me'?curD()?.id:meet._who):null));
-  $('tdT').textContent=t?'Edycja przejazdu':'Nowy przejazd';$('tdDel').hidden=!t;
+  $('tdT').textContent=t?.draft?'Uzupełnij przejazd':t?'Edycja przejazdu':'Nowy przejazd';$('tdDel').hidden=!t;
   const date=t?.date||meet?.date||(kMon===today().slice(0,7)?today():kMon+'-01');
   $('tdDate').value=date;$('tdFrom').value=t?.from??lastFrom();$('tdTo').value=t?.to??(meet?mPlaceTxt(meet):'');
   $('tdPurp').value=t?.purp??(meet?meet.client+(meet.topic?' – '+meet.topic:''):'');$('tdBack').checked=t?!!t.back:true;$('tdNote').value=t?.note||'';
-  const v0=t?.km0??kmStartFor($('tdVeh').value,date,null);$('tdKm0').value=v0||'';$('tdKm1').value=t?.km1??'';
-  const lm=t?.mid?{id:t.mid,client:(t.purp||'')}:meet;$('tdLink').hidden=!lm;$('tdLink').textContent=lm?'Powiązane z zadaniem: '+(meet?fmtD(meet.date)+' '+meet.time+' · '+meet.client:t.purp):'';
+  const v0=t?.km0??kmStartFor($('tdVeh').value,date,t?.id||null);$('tdKm0').value=v0||'';$('tdKm1').value=t?.km1??'';
+  const lm=t?.mid?{id:t.mid,client:(t.purp||'')}:meet;$('tdLink').hidden=!lm;$('tdLink').textContent=lm?'Powiązane z zadaniem: '+(meet?fmtD(meet.date)+' '+meet.time+' · '+meet.client:t.purp)+(t?.draft?' · wpis utworzony automatycznie – wpisz liczniki i zapisz.':''):'';
   kmHintTd();$('tdDlg').hidden=false;(meet&&!t?$('tdKm1'):$('tdFrom')).focus();
 }
 function kmHintTd(){const a=Number($('tdKm0').value)||0,b=Number($('tdKm1').value)||0;const rf=S.refuels.filter(r=>r.date===$('tdDate').value&&vidOf(r)===$('tdVeh').value);$('tdKmHint').textContent=(b?(b>=a?'Przejechane: '+num(b-a)+' km':'Licznik powrotu jest mniejszy niż wyjazdu.'):'Wpisz stan licznika po powrocie – km policzą się same.')+(rf.length?' Tankowanie tego dnia: '+rf.map(refTxt).join('; ')+'.':'')}
@@ -1474,8 +1496,8 @@ $('tdNew').addEventListener('click',()=>openTd(null,null));
 $('tdForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const old=tdEdit&&S.trips.find(x=>x.id===tdEdit),v=getV($('tdVeh').value);
-  const o={...(old||{}),id:tdEdit||uid(),date:$('tdDate').value,vid:v?.id||'',plate:v?.plate||'',did:$('tdDrv').value,from:$('tdFrom').value.trim(),to:$('tdTo').value.trim(),purp:$('tdPurp').value.trim(),km0:Math.round(Number($('tdKm0').value)||0),km1:Math.round(Number($('tdKm1').value)||0),back:$('tdBack').checked,note:$('tdNote').value.trim(),by:old?.by||T.me||null};
-  if(tdMeet&&!old){o.mid=tdMeet.id;o.mown=tdMeet._who}
+  const o={...(old||{}),id:tdEdit||uid(),date:$('tdDate').value,vid:v?.id||'',plate:v?.plate||'',did:$('tdDrv').value,from:$('tdFrom').value.trim(),to:$('tdTo').value.trim(),purp:$('tdPurp').value.trim(),km0:Math.round(Number($('tdKm0').value)||0),km1:Math.round(Number($('tdKm1').value)||0),back:$('tdBack').checked,note:$('tdNote').value.trim(),by:old?.by||T.me||null,draft:false};
+  if(tdMeet&&!old){o.mid=tdMeet.id;o.mown=tdMeet._who;const dr=S.trips.find(x=>x.mid===tdMeet.id&&x.draft);if(dr)o.id=dr.id}
   const err=[];if(!o.date)err.push('data');if(!o.vid)err.push('pojazd');if(!o.to)err.push('dokąd');if(!o.purp)err.push('cel wyjazdu');if(!o.km1)err.push('licznik po powrocie');
   if(err.length){$('tdErr').textContent='Uzupełnij: '+err.join(', ')+'.';return}
   if(o.km1<o.km0){$('tdErr').textContent='Stan licznika po powrocie nie może być mniejszy niż przy wyjeździe.';return}
@@ -1513,7 +1535,7 @@ async function moveMeeting(who,id,toDay,toRow){
   try{
     if(!T.on||target===who){await mPut(o,T.on?who:undefined)}
     else{await mPut(o,target);await mDelete(o.id,who)}
-    renderM();
+    syncDraftTrip(o,T.on?target:'__me');renderM();
     toast('Przeniesiono: '+o.client+' → '+fmtD(toDay)+(T.on&&target!==who?' · '+memberName(target):''),async()=>{try{if(!T.on||target===who)await mPut(m,T.on?who:undefined);else{await mPut(m,who);await mDelete(m.id,target)}renderM()}catch(e){toast('Nie udało się cofnąć')}});
   }catch(e){console.log(e);toast('Nie udało się przesunąć zadania')}
 }
