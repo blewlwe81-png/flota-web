@@ -375,21 +375,32 @@ td.n,th.n{text-align:right}
 .ktodo>b{font-size:15px}
 .ktodo .ti{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;border-top:1px solid var(--line);padding-top:8px}
 .ktodo .ti button{min-height:36px;padding:0 10px;font-size:13px;border-width:1px;flex:none}
-.kday{margin:14px 0 6px;font-size:13px;font-weight:800;color:var(--mut)}
-.kt{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;background:var(--card)}
-.kt .r{font-weight:700}.kt .p{font-size:14px}.kt .m{font-size:13px;color:var(--mut)}
-.kt .km{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.kt .km b{font-size:18px;display:block}
-.kt .acts{grid-column:1/-1;display:flex;gap:6px}.kt .acts button{min-height:34px;padding:0 10px;font-size:13px;border-width:1px}
-.lnk{background:none;border:0;padding:0;font:inherit;color:var(--acc);font-weight:700;text-decoration:underline;cursor:pointer;min-height:0;text-align:left}
+#kStats{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+#kStats .stat{border-top-width:3px;padding-top:6px}#kStats .stat b{font-size:20px;white-space:nowrap}#kStats .stat span{font-size:12px;line-height:1.2;display:block}
+.kday{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:16px 0 6px;padding:0 2px;font-size:13px;font-weight:800;color:var(--mut)}
+.kday .ks{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kt{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:grid;gap:5px;background:var(--card)}
+.kt .kh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.kt .kc{min-width:0;display:flex;align-items:baseline;gap:8px;font-size:16px;line-height:1.3}
+.kt .kc b{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.kt .tm{font-size:13px;font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums;flex:none}
+.kt .km{flex:none;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px;color:var(--mut)}.kt .km b{font-size:18px;color:var(--ink)}
+.kt .r{font-size:14px;overflow-wrap:anywhere}
+.kt .bk{font-size:12px;color:var(--mut);white-space:nowrap}
+.kt .m{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mut)}
+.kt .m span{white-space:nowrap}.kt .m .ct{font-variant-numeric:tabular-nums}
+.kt .nt{font-size:13px;color:var(--mut);font-style:italic;border-left:2px solid var(--line);padding-left:8px}
+.kt .acts{display:flex;align-items:center;gap:8px;margin-top:2px}.kt .acts button{min-height:36px;padding:0 12px;font-size:13px;border-width:1px}
+.kt .acts .lnk{margin-left:auto;min-height:36px;padding:0 4px;border:0;text-decoration:none}
 .kt.draft{border-style:dashed;background:transparent}
-.kt .dtag{font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--mut)}
+.kt.draft.due{border-color:color-mix(in srgb,var(--acc) 60%,var(--line))}
+.kt .dtag{flex:none;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--mut);white-space:nowrap}
 .kt .dtag.due{border-color:var(--acc);color:var(--acc)}
 .kt .acts .pri{border-width:0}
-.kt .kf{display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:13px}
+.kt .kf{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:13px}
 .kt .kf svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kt .kf span{flex:1;min-width:0}
 .kt .kf button{min-height:30px;padding:0 8px;font-size:12px;border-width:1px;flex:none}
-.kday .kr{font-weight:600}
 .kfoot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
 </style>
 <section id="v-profil" hidden>
@@ -416,7 +427,7 @@ td.n,th.n{text-align:right}
     </div>
       <h3 class="sideh3">Aplikacja</h3>
       <p class="hint" id="sync" style="margin:0 0 8px">Łączenie z zapisem danych…</p>
-      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 6.1</small></span></a>
+      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 6.2</small></span></a>
       <p class="hint">PIN-y kart zostają wyłącznie w tej przeglądarce na tym urządzeniu: nie trafiają do wspólnego zapisu danych ani na inne urządzenia.</p>
     </div>
   </div>
@@ -744,7 +755,7 @@ body.locked{padding-bottom:0}
     <label id="lgPass2L" hidden>Powtórz hasło<input type="password" id="lgPass2" autocomplete="new-password"></label>
     <p class="err" id="lgErr"></p>
     <button class="pri" type="submit" id="lgBtn">Zaloguj</button>
-    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 6.1</small></span></a>
+    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 6.2</small></span></a>
   </form>
 </div>
 <div id="toast" hidden role="status"><span id="tMsg"></span><button id="tUndo" class="sm" type="button">Cofnij</button></div>
@@ -1455,19 +1466,29 @@ function renderK(){
   const list=all.filter(t=>!t.draft),drafts=all.filter(t=>t.draft);
   const sum=list.reduce((a,t)=>a+tripKm(t),0);
   const mLit=S.refuels.filter(r=>r.date.slice(0,7)===kMon&&(!fv||vidOf(r)===fv)&&(fv||list.some(t=>t.vid===vidOf(r)))).reduce((a,r)=>a+(r.l||0),0);
-  $('kStats').innerHTML=[[String(list.length),'przejazdów'],[String(drafts.length),'do uzupełnienia'],[num(sum)+' km','przejechane w miesiącu'],[num(mLit,1)+' l','zatankowane w miesiącu']].map(([b,s])=>'<div class="stat"><b>'+esc(b)+'</b><span>'+esc(s)+'</span></div>').join('');
+  $('kStats').innerHTML=[[String(list.length),'przejazdy'],[String(drafts.length),'do uzupełn.'],[num(sum)+' km','w miesiącu'],[num(mLit,1)+' l','paliwo']].map(([b,s])=>'<div class="stat"><b>'+esc(b)+'</b><span>'+esc(s)+'</span></div>').join('');
   // zadania z pojazdem do rozliczenia
   const linked=new Set(S.trips.map(t=>t.mid).filter(Boolean));
   const todo=(T.on?teamMeetings():S.meetings.map(x=>({...x,_who:'__me'}))).filter(x=>x.date.slice(0,7)===kMon&&x.date<=today()&&x.vid&&!linked.has(x.id)&&(!fv||x.vid===fv)&&(!T.on||x._who===T.me||isAdmin())).sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
   $('kTodo').innerHTML=todo.length?'<div class="ktodo"><b>Zadania z pojazdem bez wpisu w karcie ('+todo.length+')</b>'+todo.map(x=>'<div class="ti"><span>'+esc(fmtD(x.date)+' '+x.time+' · '+x.client+(x.city?' ('+x.city+')':'')+' · '+(x.plate||''))+(T.on&&x._who!==T.me?' · '+esc(memberName(x._who)):'')+'</span><button type="button" data-kfrom="'+esc(x._who+'|'+x.id)+'">Dodaj do karty</button></div>').join('')+'</div>':'';
   let h='',day='';const rbt=refuelsByTrip(list);
+  const RIC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 20h12M7.5 7h5v4h-5zM15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>';
   for(const t of all){
-    if(t.date!==day){day=t.date;const dl=list.filter(x=>x.date===day),dsum=dl.reduce((a,x)=>a+tripKm(x),0),lit=dl.flatMap(x=>rbt[x.id]||[]).reduce((a,r)=>a+(r.l||0),0);h+='<div class="kday">'+esc(DN[parseD(day).getDay()].replace(/^./,c=>c.toUpperCase())+', '+fmtD(day)+(dl.length?' · '+num(dsum)+' km':''))+(lit?' <span class="kr">· zatankowano '+esc(num(lit,2))+' l</span>':'')+'</div>'}
-    if(t.draft){
-      const v=getV(t.vid),past=t.date<=today();
-      h+='<div class="kt draft"><div><div class="r">'+esc((t.from||'?')+' → '+(t.to||'?'))+'</div><div class="p">'+esc(t.purp||'')+'</div><div class="m">'+esc([v?vLabel(v):'brak pojazdu',drvName(t.did),past?'do uzupełnienia: liczniki':'zaplanowany – uzupełnij po przejeździe'].join(' · '))+'</div></div><div class="km"><span class="dtag'+(past?' due':'')+'">'+(past?'Uzupełnij':'Plan')+'</span></div><div class="acts"><button type="button" class="'+(past?'pri':'')+'" data-kte="'+esc(t.id)+'">Uzupełnij przejazd</button>'+mBtn(t)+'</div></div>';continue}
-    const v=getV(t.vid);
-    h+='<div class="kt"><div><div class="r">'+esc((t.from||'—')+' → '+(t.to||'—')+(t.back?' → '+(t.from||'')+' (powrót)':''))+'</div><div class="p">'+esc(t.purp||'')+'</div><div class="m">'+esc([v?vLabel(v):t.plate,drvName(t.did),'licznik '+num(t.km0||0)+' → '+num(t.km1||0),t.mid?'z zadania':'',t.note].filter(Boolean).join(' · '))+'</div>'+(rbt[t.id]||[]).map(r=>'<div class="kf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 20h12M7.5 7h5v4h-5zM15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg><span><b>Tankowanie:</b> '+esc(refTxt(r))+'</span>'+(r.att?.length?'<button type="button" data-kkw="'+esc(r.id)+'">Kwit</button>':'')+'</div>').join('')+'</div><div class="km"><b>'+esc(num(tripKm(t)))+'</b>km</div><div class="acts"><button type="button" data-kte="'+esc(t.id)+'">Edytuj</button>'+mBtn(t)+'</div></div>';
+    if(t.date!==day){day=t.date;const dl=list.filter(x=>x.date===day),dsum=dl.reduce((a,x)=>a+tripKm(x),0),lit=dl.flatMap(x=>rbt[x.id]||[]).reduce((a,r)=>a+(r.l||0),0);
+      const sm=[dl.length?num(dsum)+' km':'',lit?num(lit,2)+' l paliwa':''].filter(Boolean).join(' · ');
+      h+='<div class="kday"><span>'+esc(DN[parseD(day).getDay()].replace(/^./,c=>c.toUpperCase())+', '+fmtD(day))+'</span>'+(sm?'<span class="ks">'+esc(sm)+'</span>':'')+'</div>'}
+    const v=getV(t.vid),fm=t.mid?findMeeting(t.mown,t.mid):null,tm=fm?.m?.time||'';
+    const head='<div class="kh"><div class="kc">'+(tm?'<span class="tm">'+esc(tm)+'</span>':'')+'<b>'+esc(t.purp||'Przejazd')+'</b></div>';
+    const route='<div class="r">'+esc((t.from||'?')+' → '+(t.to||'?'))+(t.back?' <span class="bk" title="z powrotem">⇄ powrót</span>':'')+'</div>';
+    const meta='<div class="m"><span>'+esc(v?v.plate:(t.plate||'brak pojazdu'))+'</span><span>'+esc(drvName(t.did)||'—')+'</span>';
+    const zad=fm?'<button type="button" class="lnk" data-ktm="'+esc((t.mown||'')+'|'+t.mid)+'">Zadanie ›</button>':'';
+    if(t.draft){const past=t.date<=today();
+      h+='<div class="kt draft'+(past?' due':'')+'">'+head+'<span class="dtag'+(past?' due':'')+'">'+(past?'Do uzupełnienia':'Zaplanowany')+'</span></div>'+route+meta+'<span>licznik: —</span></div>'
+        +'<div class="acts"><button type="button" class="'+(past?'pri':'')+'" data-kte="'+esc(t.id)+'">Uzupełnij przejazd</button>'+zad+'</div></div>';continue}
+    h+='<div class="kt">'+head+'<div class="km"><b>'+esc(num(tripKm(t)))+'</b> km</div></div>'+route+meta+'<span class="ct">licznik '+esc(num(t.km0||0)+' → '+num(t.km1||0))+'</span></div>'
+      +(t.note?'<div class="nt">'+esc(t.note)+'</div>':'')
+      +(rbt[t.id]||[]).map(r=>'<div class="kf">'+RIC+'<span>'+esc(refTxt(r))+'</span>'+(r.att?.length?'<button type="button" data-kkw="'+esc(r.id)+'">Kwit</button>':'')+'</div>').join('')
+      +'<div class="acts"><button type="button" data-kte="'+esc(t.id)+'">Edytuj</button>'+zad+'</div></div>';
   }
   $('kList').innerHTML=all.length?h:'<div class="empty">Brak przejazdów w tym miesiącu'+(fv?' dla wybranego pojazdu':'')+'. Dodaj przejazd przyciskiem „+ Przejazd” albo z zadania w terminarzu.</div>';
 }
