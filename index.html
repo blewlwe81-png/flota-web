@@ -166,7 +166,7 @@ td.n,th.n{text-align:right}
 .tgrid .me{background:color-mix(in srgb,var(--acc) 7%,var(--card))}
 .tgrid .nm.me{box-shadow:inset 4px 0 0 var(--acc)}
 .tgrid .cell.today{background:color-mix(in srgb,var(--acc) 4%,transparent)}
-.chip{all:unset;cursor:pointer;display:block;border-left:4px solid var(--brown);background:var(--bg);border-radius:6px;padding:5px 7px;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+.chip{all:unset;cursor:pointer;-webkit-touch-callout:none;user-select:none;display:block;border-left:4px solid var(--brown);background:var(--bg);border-radius:6px;padding:5px 7px;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
 .chip b{font-variant-numeric:tabular-nums;margin-right:4px}
 .nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .navbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none}
@@ -228,7 +228,7 @@ td.n,th.n{text-align:right}
       <datalist id="mCliList"></datalist><datalist id="mCityList"></datalist>
       <p class="hint" id="mCliHint" hidden></p>
       <div class="two">
-        <label>Data<input type="date" id="mDate" required></label>
+        <label>Data<input type="date" id="mDate" required><span class="mshift"><button type="button" data-shift="-1">‹ Dzień wcześniej</button><button type="button" data-shift="1">Dzień później ›</button></span></label>
         <label>Godzina<input type="time" id="mTime" required></label>
       </div>
       <div class="two">
@@ -299,7 +299,7 @@ td.n,th.n{text-align:right}
       </div>
     </div>
       <p class="hint" id="sync" style="margin:0 0 8px">Łączenie z zapisem danych…</p>
-      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.3</small></span></a>
+      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.4</small></span></a>
       <p class="hint">PIN-y kart zostają wyłącznie w tej przeglądarce na tym urządzeniu: nie trafiają do wspólnego zapisu danych ani na inne urządzenia.</p>
     </div>
   </div>
@@ -553,6 +553,12 @@ nav .tabs svg{display:none;width:22px;height:22px;fill:none;stroke:currentColor;
 }
 #login{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto}
 #login[hidden]{display:none}
+.drag-ghost{position:fixed;z-index:60;pointer-events:none;opacity:.92;transform:rotate(-2deg);box-shadow:0 10px 30px rgb(0 0 0/.35);max-width:200px;background:var(--card);border-left:4px solid var(--acc);border-radius:6px;padding:5px 7px;font-size:13px;line-height:1.3}
+.chip.dragging{opacity:.35}
+.tgrid .cell.drop{outline:2px dashed var(--acc);outline-offset:-4px;background:color-mix(in srgb,var(--acc) 12%,transparent)}
+body.dragmode{user-select:none;cursor:grabbing}
+.mshift{display:flex;gap:6px;margin-top:6px}
+.mshift button{flex:1;min-height:36px;padding:0 8px;font-size:13px;border-width:1px}
 .apkdl{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:inherit;text-decoration:none;font-weight:700;margin:4px 0 8px}
 .apkdl:hover{border-color:var(--ink)}
 .apkdl svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -595,7 +601,7 @@ body.locked{padding-bottom:0}
     <label id="lgPass2L" hidden>Powtórz hasło<input type="password" id="lgPass2" autocomplete="new-password"></label>
     <p class="err" id="lgErr"></p>
     <button class="pri" type="submit" id="lgBtn">Zaloguj</button>
-    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.3</small></span></a>
+    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.4</small></span></a>
   </form>
 </div>
 <div id="toast" hidden role="status"><span id="tMsg"></span><button id="tUndo" class="sm" type="button">Cofnij</button></div>
@@ -1204,7 +1210,7 @@ function renderM(){
     const me=(T.on&&id===T.me)||id==='__me',ms=listOf(id).filter(inW);
     h+='<div class="nm'+(me?' me':'')+'">'+esc(id==='__me'?(curD()?.name||'Moje spotkania'):memberName(id))+(me?'<small>Ty</small>':(T.on&&isAdmin()?'<small>MPK '+esc(S.staff.find(x=>x.id===id)?.mpk||'')+'</small>':''))+'</div>';
     h+=show.map(d=>{const k=dstr(d),dm=ms.filter(m=>m.date===k);
-      return '<div class="cell'+(me?' me':'')+(k===t?' today':'')+'">'+dm.map(m=>'<button type="button" class="chip'+(me?' mine':'')+(m.done?' done':'')+'" data-mv="'+esc(id)+'|'+esc(m.id)+'" data-by="'+(T.on&&m.by&&m.by!==id?'1':'')+'" title="'+esc([m.time+'–'+endT(m),m.client,m.topic,m.place].filter(Boolean).join(' · '))+'">'+(T.on&&m.by&&m.by!==id?'<span class="by">Zaplanował(a): '+esc(memberName(m.by))+'</span>':'')+'<span class="tm">'+esc(m.time)+'–'+esc(endT(m))+(m.done?' · odbyte':'')+'</span><span class="cl">'+esc(m.client)+'</span>'+[['Temat',m.topic],['Miejsce',[m.city,m.place].filter(Boolean).join(', ')],['Kontakt',m.contact],['Pojazd',m.plate]].filter(x=>x[1]).map(([k,v])=>'<span class="pl"><i>'+k+':</i> '+esc(v)+'</span>').join('')+(m.note?'<span class="nt">'+esc(m.note)+'</span>':'')+'</button>').join('')+(T.canWrite&&(me||(T.on&&T.me))?'<button type="button" class="plus" data-add="'+k+'" data-for="'+esc(id)+'" aria-label="Dodaj spotkanie: '+esc(me?'Ty':memberName(id))+', '+esc(fmtD(k))+'">+ '+(me?'Dodaj':'Zaplanuj')+'</button>':'')+'</div>'}).join('');
+      return '<div class="cell'+(me?' me':'')+(k===t?' today':'')+'" data-day="'+k+'" data-row="'+esc(id)+'">'+dm.map(m=>'<button type="button" class="chip'+(me?' mine':'')+(m.done?' done':'')+'" data-mv="'+esc(id)+'|'+esc(m.id)+'" data-by="'+(T.on&&m.by&&m.by!==id?'1':'')+'" title="'+esc([m.time+'–'+endT(m),m.client,m.topic,m.place].filter(Boolean).join(' · '))+'">'+(T.on&&m.by&&m.by!==id?'<span class="by">Zaplanował(a): '+esc(memberName(m.by))+'</span>':'')+'<span class="tm">'+esc(m.time)+'–'+esc(endT(m))+(m.done?' · odbyte':'')+'</span><span class="cl">'+esc(m.client)+'</span>'+[['Temat',m.topic],['Miejsce',[m.city,m.place].filter(Boolean).join(', ')],['Kontakt',m.contact],['Pojazd',m.plate]].filter(x=>x[1]).map(([k,v])=>'<span class="pl"><i>'+k+':</i> '+esc(v)+'</span>').join('')+(m.note?'<span class="nt">'+esc(m.note)+'</span>':'')+'</button>').join('')+(T.canWrite&&(me||(T.on&&T.me))?'<button type="button" class="plus" data-add="'+k+'" data-for="'+esc(id)+'" aria-label="Dodaj spotkanie: '+esc(me?'Ty':memberName(id))+', '+esc(fmtD(k))+'">+ '+(me?'Dodaj':'Zaplanuj')+'</button>':'')+'</div>'}).join('');
   }
   g.innerHTML=h;
 }
@@ -1220,6 +1226,64 @@ $('mList').addEventListener('click',e=>{
     openM();
   }
 });
+/* ---------- przesuwanie zadań między dniami (przeciągnij i upuść) ---------- */
+function nextWorkDay(dateStr,dir){let d=parseD(dateStr);do{d=new Date(d.getTime()+dir*864e5)}while(d.getDay()===0||d.getDay()===6);return isoD(d)}
+for(const b of document.querySelectorAll('[data-shift]'))b.addEventListener('click',e=>{e.preventDefault();const v=$('mDate').value||today();$('mDate').value=nextWorkDay(v,+b.dataset.shift);$('mDate').dispatchEvent(new Event('change',{bubbles:true}))});
+async function moveMeeting(who,id,toDay,toRow){
+  const m=listOf(who).find(x=>x.id===id);if(!m)return;
+  const target=T.on?(toRow&&toRow!=='__me'?toRow:who):'__me';
+  if(m.date===toDay&&target===who)return;
+  if(!canEditM(who,m)){toast('Nie możesz przesuwać tego zadania');return}
+  const o={...m,date:toDay};if(m.auto)o.autoDate=false;
+  const vb=o.plate&&vehBusy(o.plate,o.date,o.time,o.dur||60,o.id);
+  if(vb){toast('Nie przesunięto – pojazd '+o.plate+' jest wtedy zarezerwowany ('+whoOfM(vb)+', '+vb.time+').');return}
+  try{
+    if(!T.on||target===who){await mPut(o,T.on?who:undefined)}
+    else{await mPut(o,target);await mDelete(o.id,who)}
+    renderM();
+    toast('Przeniesiono: '+o.client+' → '+fmtD(toDay)+(T.on&&target!==who?' · '+memberName(target):''),async()=>{try{if(!T.on||target===who)await mPut(m,T.on?who:undefined);else{await mPut(m,who);await mDelete(m.id,target)}renderM()}catch(e){toast('Nie udało się cofnąć')}});
+  }catch(e){console.log(e);toast('Nie udało się przesunąć zadania')}
+}
+const listOf=who=>who==='__me'?S.meetings:(T.members[who]?.meetings||[]);
+let drag=null,dragClickBlock=0;
+function dragCell(x,y){const el=document.elementFromPoint(x,y);return el?.closest?.('#mList .cell')||null}
+function dragMove(x,y){
+  if(!drag?.on)return;drag.ghost.style.left=(x+12)+'px';drag.ghost.style.top=(y+12)+'px';
+  const c=dragCell(x,y);if(c!==drag.over){drag.over?.classList.remove('drop');drag.over=c;c?.classList.add('drop')}
+  // przewijanie siatki przy krawędzi
+  const sc=$('mList').closest('.tscroll'),r=sc.getBoundingClientRect();if(x>r.right-40)sc.scrollLeft+=12;else if(x<r.left+40)sc.scrollLeft-=12;
+}
+function dragStart(){
+  drag.on=true;document.body.classList.add('dragmode');drag.chip.classList.add('dragging');
+  const g=document.createElement('div');g.className='drag-ghost';g.textContent=drag.chip.innerText.split('\n').slice(0,2).join(' · ');document.body.appendChild(g);drag.ghost=g;
+  try{navigator.vibrate?.(25)}catch(e){}
+  dragMove(drag.x,drag.y);
+}
+function dragEnd(drop){
+  if(!drag)return;const d=drag;drag=null;clearTimeout(d.timer);
+  if(!d.on)return;
+  dragClickBlock=Date.now();d.ghost?.remove();d.chip.classList.remove('dragging');document.body.classList.remove('dragmode');d.over?.classList.remove('drop');
+  if(drop&&d.over)moveMeeting(d.who,d.id,d.over.dataset.day,d.over.dataset.row);
+}
+$('mList').addEventListener('pointerdown',e=>{
+  const c=e.target.closest('.chip[data-mv]');if(!c||e.button>0)return;
+  const [who,id]=c.dataset.mv.split('|'),m=listOf(who).find(x=>x.id===id);if(!m||!canEditM(who,m))return;
+  drag={who,id,chip:c,x:e.clientX,y:e.clientY,on:false,touch:e.pointerType!=='mouse',pid:e.pointerId};
+  if(drag.touch)drag.timer=setTimeout(()=>{if(drag&&!drag.on)dragStart()},380);
+});
+addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.pid)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y,far=Math.hypot(dx,dy);
+  if(!drag.on){if(drag.touch){if(far>10){clearTimeout(drag.timer);drag=null}return}if(far>6)dragStart();else return}
+  dragMove(e.clientX,e.clientY);
+});
+addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.pid)dragEnd(true)});
+addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.pid)dragEnd(false)});
+$('mList').addEventListener('touchmove',e=>{if(drag?.on){e.preventDefault();const t=e.touches[0];dragMove(t.clientX,t.clientY)}},{passive:false});
+$('mList').addEventListener('touchend',e=>{if(drag?.on){const t=e.changedTouches[0];dragMove(t.clientX,t.clientY);dragEnd(true)}});
+$('mList').addEventListener('contextmenu',e=>{if(e.target.closest('.chip'))e.preventDefault()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&drag?.on)dragEnd(false)});
+$('mList').addEventListener('click',e=>{if(Date.now()-dragClickBlock<400){e.stopImmediatePropagation();e.preventDefault()}},true);
 $('mNote2').addEventListener('click',async e=>{
   if(e.target.id!=='mMove')return;e.target.disabled=true;
   let ok=0;for(const m of [...S.meetings]){try{await mPut(m);await store.del('meetings',m.id);ok++}catch(x){console.log(x)}}
