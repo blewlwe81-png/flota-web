@@ -73,6 +73,9 @@ td.n,th.n{text-align:right}
 
 <style>
 #v-tankowanie>.grid{grid-template-columns:minmax(0,520px)}
+#v-profil>.grid{grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr)}
+@media(max-width:900px){#v-profil>.grid{grid-template-columns:minmax(0,1fr)}}
+#v-profil .side .fcard{max-width:460px}
 #fDlg{position:fixed;inset:0;z-index:25;background:rgb(12 12 13/.6);display:grid;place-items:center;padding:16px}
 #fDlg[hidden]{display:none}
 #fDlg .pan{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(980px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 50px rgb(0 0 0/.35)}
@@ -282,12 +285,15 @@ td.n,th.n{text-align:right}
 <section id="v-profil" hidden>
   <div class="grid">
     <div>
-      <div class="wkbar"><h2>Pracownicy</h2><button type="button" class="pri" id="dNew">+ Pracownik</button></div>
-      <div id="dList"></div>
-      <div class="wkbar" style="margin-top:28px"><h2>Pojazdy i karty</h2><button type="button" class="pri" id="vNew">+ Pojazd</button></div>
+      <div class="wkbar"><h2>Pojazdy</h2><button type="button" class="pri" id="vNew">+ Pojazd</button></div>
       <div id="vList"></div>
+      <div class="wkbar" style="margin-top:28px"><h2>Pracownicy</h2><button type="button" class="pri" id="dNew">+ Pracownik</button></div>
+      <div id="dList"></div>
     </div>
-    <div>
+    <div class="side">
+    <h2 class="sideh">Moje konto</h2>
+    <div id="meBox"></div>
+    <h3 class="sideh3">Karta domyślnego pojazdu</h3>
     <div class="fcard" aria-label="Karta flotowa">
       <div class="t">Karta flotowa <span id="cNo"></span><span id="cCar"></span></div>
       <div class="plate" id="cPlate">— — —</div>
@@ -298,8 +304,9 @@ td.n,th.n{text-align:right}
         <button id="pinBtn" class="sm" type="button">Pokaż PIN</button>
       </div>
     </div>
+      <h3 class="sideh3">Aplikacja</h3>
       <p class="hint" id="sync" style="margin:0 0 8px">Łączenie z zapisem danych…</p>
-      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.4</small></span></a>
+      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.5</small></span></a>
       <p class="hint">PIN-y kart zostają wyłącznie w tej przeglądarce na tym urządzeniu: nie trafiają do wspólnego zapisu danych ani na inne urządzenia.</p>
     </div>
   </div>
@@ -476,6 +483,32 @@ td.n,th.n{text-align:right}
 .th button.rm{position:absolute;top:2px;right:2px;min-height:24px;width:24px;padding:0;border-radius:50%;background:rgb(0 0 0/.65);color:#fff;border:0;font-size:14px;line-height:1}
 .docs{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .pc .docs{grid-column:1/-1}
+.sideh{margin:0 0 12px}.sideh3{font-size:15px;margin:22px 0 10px;color:var(--mut);font-weight:700}
+.me-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.me-card .n{font-weight:800;font-size:18px}.me-card .d{font-size:14px;color:var(--mut)}
+.me-card .acts{display:flex;gap:8px;flex-wrap:wrap}.me-card .acts button{min-height:38px;font-size:14px;border-width:1px}
+.vc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;display:grid;gap:12px}
+.vc.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.vc .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.vc .pl{font-weight:800;font-size:20px;letter-spacing:.02em;line-height:1.15}
+.vc .car{font-size:14px;color:var(--mut)}
+.vc .tag{font-size:12px;font-weight:700;color:#fff;background:var(--acc);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.vc .setdef{min-height:32px;padding:0 10px;font-size:12px;border-width:1px;white-space:nowrap}
+.vc .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vc .f{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.vc .f span{display:block;font-size:12px;color:var(--mut)}
+.vc .f b{display:block;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.vc .f small{display:block;font-size:12px;color:var(--mut);line-height:1.3}
+.vc .f.warn{border-color:var(--acc)}.vc .f.warn b{color:var(--acc)}
+.vc .aso{font-size:14px}.vc .aso span{color:var(--mut)}
+.vc .grp{display:grid;gap:6px}.vc .grp>span{font-size:12px;font-weight:700;color:var(--mut);text-transform:none}
+.vc .btns{display:flex;flex-wrap:wrap;gap:6px}
+.vc .btns button{min-height:36px;padding:0 12px;font-size:14px;border-width:1px}
+.vc .btns button.empty{border-style:dashed;color:var(--mut)}
+.vc .foot{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.vc .foot button{min-height:36px;padding:0 12px;font-size:14px;border-width:1px}
+.vc .foot .del{border-color:transparent;color:var(--acc)}
+@media(min-width:1180px){.vc .facts{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .docs button{min-height:34px;padding:0 10px;font-size:13px;border-width:1px}
 #viewer{position:fixed;inset:0;z-index:45;background:rgb(8 8 9/.92);display:grid;grid-template-rows:auto minmax(0,1fr) auto;color:#f2f6ef}
 #viewer[hidden]{display:none}
@@ -601,7 +634,7 @@ body.locked{padding-bottom:0}
     <label id="lgPass2L" hidden>Powtórz hasło<input type="password" id="lgPass2" autocomplete="new-password"></label>
     <p class="err" id="lgErr"></p>
     <button class="pri" type="submit" id="lgBtn">Zaloguj</button>
-    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.4</small></span></a>
+    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.5</small></span></a>
   </form>
 </div>
 <div id="toast" hidden role="status"><span id="tMsg"></span><button id="tUndo" class="sm" type="button">Cofnij</button></div>
@@ -1370,14 +1403,38 @@ function renderP(){
   if(T.on){
     const adm=isAdmin();
     $('dNew').hidden=!adm;
-    $('dList').innerHTML=(adm?'':'<p class="hint">Listę pracowników zmienia administrator. Swoje hasło zmienisz przyciskiem „Zmień hasło” na swojej karcie.</p>')+(ds.length?ds.map(d=>{const st=S.staff.find(x=>x.id===d.id)||{},on=d.id===T.me;
-      return '<div class="pc'+(on?' on':'')+'"><div><div class="n">'+esc(d.name||'Bez nazwiska')+'</div>'+(adm||on?'<div class="d">Login (MPK): '+esc(d.mpk||'—')+'</div><div class="d">'+(st.admin?'administrator':'pracownik')+'</div>':(st.admin?'<div class="d">administrator</div>':''))+'</div>'+(on?'<span class="tag">zalogowany</span>':'<span></span>')+((adm||on)?'<div class="acts">'+(on?'<button type="button" data-pw="1">Zmień hasło</button>':'')+(adm?'<button type="button" data-de="'+esc(d.id)+'">Edytuj</button>'+(on?'':'<button type="button" data-dx="'+esc(d.id)+'">Usuń</button>'):'')+'</div>':'')+'</div>'}).join(''):'<div class="empty">Brak pracowników.</div>');
+    $('dList').innerHTML=(adm?'':'<p class="hint">Listę pracowników zmienia administrator. Swoje hasło zmienisz w „Moje konto”.</p>')+(ds.length?ds.map(d=>{const st=S.staff.find(x=>x.id===d.id)||{},on=d.id===T.me;
+      return '<div class="pc'+(on?' on':'')+'"><div><div class="n">'+esc(d.name||'Bez nazwiska')+'</div>'+(adm||on?'<div class="d">Login (MPK): '+esc(d.mpk||'—')+'</div><div class="d">'+(st.admin?'administrator':'pracownik')+'</div>':(st.admin?'<div class="d">administrator</div>':''))+'</div>'+(on?'<span class="tag">Ty</span>':'<span></span>')+((adm||on)?'<div class="acts">'+(adm?'<button type="button" data-de="'+esc(d.id)+'">Edytuj</button>'+(on?'':'<button type="button" data-dx="'+esc(d.id)+'">Usuń</button>'):'')+'</div>':'')+'</div>'}).join(''):'<div class="empty">Brak pracowników.</div>');
   }else{
   $('dNew').hidden=false;
   $('dList').innerHTML=ds.length?ds.map(d=>item(d,cd&&d.id===cd.id,d.name||'Bez nazwiska',[d.mpk?'MPK '+d.mpk:'brak MPK'],'d')).join(''):'<div class="empty">Brak pracowników. Dodaj imię i nazwisko z MPK.</div>';
   }
-  $('vList').innerHTML=vs.length?vs.map(v=>item(v,cv&&v.id===cv.id,v.plate||'Pojazd bez numeru',[[v.car,v.fuel||'ON',v.card?'karta •••• '+v.card:''].filter(Boolean).join(' · '),'Przebieg: '+(lastKm(v.id)?num(lastKm(v.id))+' km'+(v.kmDate?' · z tankowania '+fmtD(v.kmDate):''):'—'),inspInfo(v)||'Brak terminu przeglądu',oilInfo(v),v.aso?.name?'ASO: '+[v.aso.name,v.aso.city].filter(Boolean).join(', '):'',getPin(v.id)?'PIN zapisany na tym urządzeniu':'brak PIN-u na tym urządzeniu'],'v').replace('<div class="acts">','<div class="docs"><button type="button" data-vpf="'+esc(v.id)+'">Tankowania ('+S.refuels.filter(x=>vidOf(x)===v.id).length+')</button><button type="button" data-vpr="'+esc(v.id)+'">Naprawy ('+S.repairs.filter(x=>x.vid===v.id).length+')</button></div><div class="docs">'+Object.keys(ATT).map(k=>(v.att?.[k]?.length?'<button type="button" data-doc="'+esc(v.id)+':'+k+'">'+esc(ATT[k])+' ('+v.att[k].length+')</button>':'<span class="d">'+esc(ATT[k])+': brak zdjęć</span>')).join('')+'</div><div class="acts">')).join(''):'<div class="empty">Brak pojazdów. Dodaj numer rejestracyjny, rodzaj paliwa i kartę flotową z PIN-em.</div>';
+  $('vList').innerHTML=vs.length?vs.map(v=>vCard(v,cv&&v.id===cv.id)).join(''):'<div class="empty">Brak pojazdów. Dodaj numer rejestracyjny, rodzaj paliwa i kartę flotową z PIN-em.</div>';
+  // moje konto
+  const meSt=T.on&&S.staff.find(x=>x.id===T.me);
+  $('meBox').innerHTML=meSt?'<div class="me-card"><div><div class="n">'+esc(meSt.name)+'</div><div class="d">Login (MPK): '+esc(meSt.mpk||'—')+' · '+(meSt.admin?'administrator':'pracownik')+'</div></div><div class="acts"><button type="button" data-pw="1">Zmień hasło</button><button type="button" data-logout="1">Wyloguj</button></div></div>':'';
+  $('meBox').previousElementSibling.hidden=!meSt;
 }
+function vCard(v,on){
+  const km=lastKm(v.id),ii=inspInfo(v),op=oilPlan(v),nR=S.refuels.filter(x=>vidOf(x)===v.id).length,nP=S.repairs.filter(x=>x.vid===v.id).length,pin=getPin(v.id),id=esc(v.id);
+  const fact=(k,val,sub,warn)=>'<div class="f'+(warn?' warn':'')+'"><span>'+esc(k)+'</span><b>'+esc(val)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>';
+  const oilSub=op?(op.left>0?'za '+num(op.left)+' km'+(op.date&&op.now<op.trig?' · zadanie '+fmtD(op.date):'')+(op.rate||op.now>=op.trig?'':' · za mało tankowań'):'przekroczony o '+num(-op.left)+' km'):'ustaw w „Edytuj”';
+  const doc=k=>{const n=v.att?.[k]?.length||0;return n?'<button type="button" data-doc="'+id+':'+k+'">'+esc(ATTS[k])+' ('+n+')</button>':'<button type="button" class="empty" data-ve="'+id+'" title="Dodaj zdjęcie w edycji pojazdu">'+esc(ATTS[k])+' – dodaj</button>'};
+  return '<div class="vc'+(on?' on':'')+'">'
+    +'<div class="top"><div><div class="pl">'+esc(v.plate||'Pojazd bez numeru')+'</div><div class="car">'+esc([v.car,v.fuel||'ON'].filter(Boolean).join(' · '))+'</div></div>'+(on?'<span class="tag">domyślny</span>':'<button type="button" class="setdef" data-va="'+id+'">Ustaw jako domyślny</button>')+'</div>'
+    +'<div class="facts">'
+      +fact('Przebieg',km?num(km)+' km':'—',v.kmDate?'z tankowania '+fmtD(v.kmDate):'')
+      +fact('Przegląd techniczny',v.insp?fmtD(v.insp):'brak terminu',ii?(ii.days<0?'po terminie '+(-ii.days)+' dni':ii.days===0?'dziś':'za '+ii.days+' dni'):'ustaw w „Edytuj”',ii&&ii.days<=14)
+      +fact('Przegląd olejowy',op?'przy '+num(op.next)+' km':'nie ustawiony',oilSub,op&&op.now>=op.trig)
+      +fact('Karta flotowa',v.card?'•••• '+v.card:'brak',pin?'PIN na tym urządzeniu':'brak PIN-u na tym urządzeniu')
+    +'</div>'
+    +(v.aso?.name?'<div class="aso"><span>ASO: </span>'+esc([v.aso.name,v.aso.city,v.aso.place].filter(Boolean).join(', '))+'</div>':'')
+    +'<div class="grp"><span>Historia</span><div class="btns"><button type="button" data-vpf="'+id+'">Tankowania ('+nR+')</button><button type="button" data-vpr="'+id+'">Naprawy ('+nP+')</button></div></div>'
+    +'<div class="grp"><span>Dokumenty</span><div class="btns">'+doc('reg')+doc('pol')+'</div></div>'
+    +'<div class="foot"><button type="button" data-ve="'+id+'">Edytuj pojazd</button><button type="button" class="del" data-vx="'+id+'">Usuń</button></div>'
+  +'</div>';
+}
+const ATTS={reg:'Dowód rejestracyjny',pol:'Polisa'};
 let dEdit=null,vEdit=null,pFocus=null;
 function openD(d){dEdit=d?d.id:null;pFocus=document.activeElement;$('dForm').reset();$('dErr').textContent='';$('dTitle').textContent=d?'Edycja pracownika':'Nowy pracownik';if(d){$('dName').value=d.name||'';$('dMpk').value=d.mpk||''}
   $('dPassBox').hidden=!T.on;$('dAdm').checked=!!(d&&S.staff.find(x=>x.id===d.id)?.admin);$('dPassHint').textContent=d?'Hasło zmienia sam pracownik: Profile → Zmień hasło.':'Hasło co najmniej 6 znaków. Przekaż je pracownikowi osobiście.';
@@ -1467,6 +1524,7 @@ async function removeItem(col,x,label){
     render();toast('Usunięto: '+label+' (tankowania zostają w historii)',()=>store.put(col,x));
   }catch(_){toast('Nie udało się usunąć')}
 }
+$('meBox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pw)openPw();if(b.dataset.logout)$('logout').click()});
 $('dList').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.pw){openPw();return}const id=b.dataset.da||b.dataset.de||b.dataset.dx,d=getD(id);if(!d)return;
