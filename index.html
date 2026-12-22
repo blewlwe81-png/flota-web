@@ -66,7 +66,7 @@ td.n,th.n{text-align:right}
   <b class="brand">Flota</b>
   <div class="tabs" role="navigation" aria-label="Widoki"><a href="#terminarz" data-v="terminarz"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Terminarz</span></a><a href="#tankowanie" data-v="tankowanie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 20h12M7.5 7h5v4h-5zM15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg><span>Tankowanie</span></a><a href="#karta" data-v="karta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20c-1.7 0-3-1.3-3-3s1.3-3 3-3h12c1.7 0 3-1.3 3-3s-1.3-3-3-3H9"/><circle cx="6" cy="6" r="2.5"/><path d="M18 22s3-3.2 3-5.2a3 3 0 0 0-6 0c0 2 3 5.2 3 5.2z"/></svg><span>Karta drogowa</span></a><a href="#profil" data-v="profil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.3-6 8-6s6.8 2 8 6"/></svg><span>Profile</span></a></div>
   <button type="button" id="themeBtn" class="sm" aria-pressed="false">Jasny motyw</button>
-  <span id="who" hidden><span id="whoName"></span><button type="button" id="logout" class="sm">Wyloguj</button></span>
+  <span id="who" hidden><select id="brSel" hidden aria-label="Widok oddziału"></select><span id="whoName"></span><button type="button" id="logout" class="sm">Wyloguj</button></span>
 </div></nav>
 
 <main class="wrap">
@@ -401,6 +401,14 @@ td.n,th.n{text-align:right}
 .kt .kf svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kt .kf span{flex:1;min-width:0}
 .kt .kf button{min-height:30px;padding:0 8px;font-size:12px;border-width:1px;flex:none}
+.brrow{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--card)}
+.brrow .n{font-weight:800}.brrow .d{font-size:13px;color:var(--mut)}
+.brrow .acts{display:flex;gap:6px;flex:none}.brrow .acts button{min-height:34px;padding:0 10px;font-size:13px;border-width:1px}
+.brmig{border:1px dashed var(--acc);border-radius:12px;padding:12px;margin:8px 0;display:grid;gap:8px;font-size:14px}
+.brmig .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.brmig select{flex:1;min-width:140px}
+#brSel{max-width:150px;min-height:32px;padding:2px 8px;font-size:13px;font-weight:700;border-radius:999px}
+.brtag{display:inline-block;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:6px;color:var(--mut);vertical-align:middle}
 .kfoot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
 </style>
 <section id="v-profil" hidden>
@@ -410,6 +418,10 @@ td.n,th.n{text-align:right}
       <div id="vList"></div>
       <div class="wkbar" style="margin-top:28px"><h2>Pracownicy</h2><button type="button" class="pri" id="dNew">+ Pracownik</button></div>
       <div id="dList"></div>
+      <div id="brBox" hidden>
+        <div class="wkbar" style="margin-top:28px"><h2>Oddziały</h2><button type="button" class="pri" id="brNew">+ Oddział</button></div>
+        <div id="brList"></div>
+      </div>
     </div>
     <div class="side">
     <h2 class="sideh">Moje konto</h2>
@@ -427,22 +439,33 @@ td.n,th.n{text-align:right}
     </div>
       <h3 class="sideh3">Aplikacja</h3>
       <p class="hint" id="sync" style="margin:0 0 8px">Łączenie z zapisem danych…</p>
-      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 6.2</small></span></a>
+      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 7.0</small></span></a>
       <p class="hint">PIN-y kart zostają wyłącznie w tej przeglądarce na tym urządzeniu: nie trafiają do wspólnego zapisu danych ani na inne urządzenia.</p>
     </div>
+  </div>
+  <div id="bDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="bTitle">
+    <form class="box" id="bForm" novalidate>
+      <div class="hd"><h3 id="bTitle">Nowy oddział</h3><button type="button" class="x" id="bX" aria-label="Zamknij">×</button></div>
+      <label>Nazwa oddziału<input id="bName" placeholder="np. Bydgoszcz"></label>
+      <label>Miasto / adres (opcjonalnie)<input id="bCity"></label>
+      <p class="hint" id="bHint"></p>
+      <p class="err" id="bErr"></p>
+      <div class="acts"><button class="pri" type="submit" id="bSave">Zapisz oddział</button><button type="button" id="bCancel">Anuluj</button></div>
+    </form>
   </div>
   <div id="dDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dTitle">
     <form class="box" id="dForm" novalidate>
       <div class="hd"><h3 id="dTitle">Nowy pracownik</h3><button type="button" class="x" id="dX" aria-label="Zamknij">×</button></div>
       <label>Imię i nazwisko<input id="dName"></label>
       <label>MPK (miejsce powstawania kosztów)<input id="dMpk" placeholder="np. 4501-200"></label>
+      <label id="dBrL" hidden>Oddział<select id="dBr"></select></label>
       <div id="dPassBox" hidden>
         <div class="two" id="dPassF">
           <label>Hasło do logowania<input type="password" id="dPass" autocomplete="new-password"></label>
           <label>Powtórz hasło<input type="password" id="dPass2" autocomplete="new-password"></label>
         </div>
         <p class="hint" id="dPassHint"></p>
-        <label class="chk"><input type="checkbox" id="dAdm"> Administrator (dodaje i usuwa pracowników)</label>
+        <label class="chk" id="dAdmL"><input type="checkbox" id="dAdm"> Administrator oddziału (widzi dane swojego oddziału, dodaje i usuwa jego pracowników)</label>
       </div>
       <p class="err" id="dErr"></p>
       <div class="acts"><button class="pri" type="submit" id="dSave">Zapisz pracownika</button><button type="button" id="dCancel">Anuluj</button></div>
@@ -477,6 +500,7 @@ td.n,th.n{text-align:right}
         </div>
         <label>Telefon (opcjonalnie)<input id="vAsoTel" inputmode="tel"></label>
       </div>
+      <label id="vBrL" hidden>Oddział<select id="vBr"></select></label>
       <label id="vKeepL">Zadania przeglądów trafiają do terminarza<select id="vKeep"></select></label>
       <div class="att" id="vAttBox">
         <div class="ah"><b>Dowód rejestracyjny</b><label class="up">+ Zdjęcie<input type="file" accept="image/*" multiple data-att="reg"></label></div>
@@ -755,7 +779,6 @@ body.locked{padding-bottom:0}
     <label id="lgPass2L" hidden>Powtórz hasło<input type="password" id="lgPass2" autocomplete="new-password"></label>
     <p class="err" id="lgErr"></p>
     <button class="pri" type="submit" id="lgBtn">Zaloguj</button>
-    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 6.2</small></span></a>
   </form>
 </div>
 <div id="toast" hidden role="status"><span id="tMsg"></span><button id="tUndo" class="sm" type="button">Cofnij</button></div>
@@ -780,14 +803,14 @@ const MN=['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sier
 const fmtD=s=>{const d=parseD(s);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()};
 
 /* ---------- stan ---------- */
-const S={refuels:[],meetings:[],profiles:[],legacy:{},drivers:[],vehicles:[],repairs:[],trips:[],staff:[],staffAll:[]};
+const S={refuels:[],meetings:[],profiles:[],legacy:{},drivers:[],vehicles:[],repairs:[],trips:[],staff:[],staffAll:[],branches:[]};
 let mode='local', DB=null, base='', dataReady=false;
 const LS={get(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 
 /* ---------- zapis: db (prywatny per osoba) lub localStorage ---------- */
 const store={
   async put(col,obj){
-    if(mode==='db'){await DB.doc(base+'/lists/'+col+'/'+obj.id).set(obj);return}
+    if(mode==='db'){if(col!=='branches'){const br=brFor(col,obj);if(br)obj={...obj,br}}await DB.doc(base+'/lists/'+col+'/'+obj.id).set(obj);return}
     const a=S[col].filter(x=>x.id!==obj.id);a.push(obj);S[col]=a;LS.set('fm.'+col,a);render();
   },
   async del(col,id){
@@ -820,29 +843,96 @@ const mpkEmail=m=>'mpk-'+normMpk(m).toLowerCase().replace(/[^a-z0-9]/g,c=>'_'+c.
 async function init(){
   if(!fbInit()){T.on=false;useLocal('Brak połączenia z bazą Firebase – dane zapisują się tylko na tym urządzeniu.');return}
   DB=FB.fs;base='data/users/firma';T.db=FB.fs;T.on=true;showLogin();
-  FB.fs.doc('meta/setup').onSnapshot(s=>{T.setup=s.exists;T.setupReady=true;if(!T.me)showLogin()},e=>{console.log('setup',e);T.setupReady=true;if(!T.me)showLogin()});
+  FB.fs.doc('meta/setup').onSnapshot(s=>{T.setup=s.exists;T.superId=s.exists?(s.data()?.admin||null):null;T.setupReady=true;if(T.mine){checkSession();if(T.me){fillBrSel();startScope()}}if(!T.me)showLogin()},e=>{console.log('setup',e);T.setupReady=true;if(!T.me)showLogin()});
   FB.auth.onAuthStateChanged(u=>{if(u)startSession(u);else{stopSession();checkSession()}});
 }
-function stopSession(){FB.started=false;for(const f of FB.unsubs)try{f()}catch(e){}FB.unsubs=[];for(const id of Object.keys(T.subs)){try{T.subs[id]()}catch(e){}delete T.subs[id]}T.members={};T.uid=null;T.me=null;T.staffReady=false;mode='local';dataReady=false;S.staff=[];S.staffAll=[];for(const c of ['refuels','meetings','profiles','drivers','vehicles','repairs','trips'])S[c]=[];S.legacy={};render()}
+function stopSession(){FB.started=false;for(const f of FB.unsubs)try{f()}catch(e){}FB.unsubs=[];for(const id of Object.keys(T.subs)){try{T.subs[id]()}catch(e){}delete T.subs[id]}T.members={};T.uid=null;T.me=null;T.mine=null;T.staffReady=false;T.scope=null;for(const f of FB.scopeUn||[])try{f()}catch(e){}FB.scopeUn=[];S.branches=[];mode='local';dataReady=false;S.staff=[];S.staffAll=[];for(const c of ['refuels','meetings','profiles','drivers','vehicles','repairs','trips'])S[c]=[];S.legacy={};render()}
 function startSession(u){
   stopSession();T.uid=u.uid;T.email=u.email;
   const done=()=>{mode='db';dataReady=true;$('sync').textContent='Dane zapisane w bazie Firebase – widoczne na każdym urządzeniu. PIN zostaje tylko na tym urządzeniu.'};
   const denied=e=>{console.log('db',e);if(e?.code==='permission-denied'&&!T.me){$('lgErr').textContent='To konto nie ma dostępu do aplikacji. Poproś administratora o dodanie Cię w zakładce Profile.';FB.auth.signOut()}};
-  FB.unsubs.push(FB.fs.collection('staff').onSnapshot(s=>{
-    S.staffAll=s.docs.map(d=>({...d.data(),id:d.id}));S.staff=S.staffAll.filter(x=>!x.removed);T.staffReady=true;
+  FB.cb={done,denied};
+  // własny wpis pracownika (rola i oddział)
+  FB.unsubs.push(FB.fs.doc('staff/'+u.uid).onSnapshot(s=>{
+    T.mine=s.exists&&!s.data().removed?{...s.data(),id:s.id}:null;T.staffReady=true;
+    if(!T.mine){checkSession();clearTimeout(FB.denyT);FB.denyT=setTimeout(()=>{if(!T.mine&&FB.auth.currentUser?.uid===u.uid)denied({code:'permission-denied'})},s.exists?0:5000);return}
+    checkSession();if(T.me){done();startScope()}
+    render();
+  },denied));
+  FB.unsubs.push(FB.fs.collection(base+'/lists/branches').onSnapshot(s=>{S.branches=s.docs.map(d=>({...d.data(),id:d.id})).filter(x=>!x.deleted).sort((a,b)=>(a.name||'').localeCompare(b.name||'','pl'));if(T.me){checkSession();startScope()}render()},e=>console.log('branches',e)));
+}
+// ---------- oddziały: role i zakres widocznych danych ----------
+const isSuper=()=>T.on&&!!T.uid&&!!T.superId&&T.uid===T.superId&&!!T.mine;
+const myBr=()=>T.mine?.br||'';
+const brName=id=>id==='*'?'Wszystkie oddziały':(S.branches.find(b=>b.id===id)?.name||'bez oddziału');
+function viewBr(){
+  if(!isSuper())return myBr();
+  if(!S.branches.length)return '*';
+  const v=LS.get('fm.vb',null);
+  if(v==='*'||S.branches.some(b=>b.id===v))return v;
+  return myBr()&&S.branches.some(b=>b.id===myBr())?myBr():'*';
+}
+// oddział nowego wpisu: z pojazdu, z istniejącego wpisu, z wybranego widoku albo oddział pracownika
+const defBr=()=>{const v=viewBr();return v&&v!=='*'?v:myBr()};
+function brFor(col,obj){
+  if(!T.on)return null;if(obj.br)return obj.br;
+  const ex=(S[col]||[]).find(x=>x.id===obj.id);if(ex?.br)return ex.br;
+  const v=obj.vid&&getV(obj.vid);if(v?.br)return v.br;
+  return defBr()||null;
+}
+function fillBrSel(){
+  const sel=$('brSel'),sup=isSuper()&&S.branches.length>0;sel.hidden=!sup;if(!sup)return;
+  sel.innerHTML='<option value="*">Wszystkie</option>'+S.branches.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('');
+  sel.value=viewBr();
+}
+$('brSel').addEventListener('change',e=>{LS.set('fm.vb',e.target.value);startScope();render();toast('Widok: '+brName(e.target.value))});
+// subskrypcje zależne od oddziału (pracownicy, pojazdy, tankowania, naprawy, karty drogowe, terminarze)
+function startScope(){
+  if(!T.me)return;
+  const vb=viewBr(),key=vb+'|'+(isSuper()?'S':'')+'|'+myBr();
+  if(T.scope===key)return;T.scope=key;
+  for(const f of FB.scopeUn||[])try{f()}catch(e){}FB.scopeUn=[];
+  for(const id of Object.keys(T.subs)){try{T.subs[id]()}catch(e){}delete T.subs[id];delete T.members[id]}
+  for(const c of ['refuels','meetings','profiles','drivers','vehicles','repairs','trips'])S[c]=[];S.legacy={};S.staff=[];S.staffAll=[];
+  if(!isSuper()&&!vb){render();return}
+  const {done,denied}=FB.cb;
+  const q=p=>vb==='*'?FB.fs.collection(p):FB.fs.collection(p).where('br','==',vb);
+  FB.scopeUn.push(q('staff').onSnapshot(s=>{
+    let all=s.docs.map(d=>({...d.data(),id:d.id}));
+    if(T.mine&&!all.some(x=>x.id===T.mine.id))all.push(T.mine); // własny terminarz zawsze widoczny
+    S.staffAll=all;S.staff=all.filter(x=>!x.removed);
     const ids=S.staff.map(x=>x.id);
     for(const id of ids)subMember(id);
     for(const id of Object.keys(T.subs))if(!ids.includes(id)){try{T.subs[id]()}catch(e){}delete T.subs[id];delete T.members[id]}
-    checkSession();
-    if(T.me){done();if(!FB.started){FB.started=true;startData(done,denied)}}
     render();
-  },denied));
+  },e=>console.log('staff',e)));
+  for(const col of ['refuels','vehicles','repairs','trips'])
+    FB.scopeUn.push(q(base+'/lists/'+col).onSnapshot(s=>{S[col]=s.docs.map(d=>({...d.data(),id:d.data().id||d.id}));done();render()},e=>console.log(col,e)));
+  if(isSuper()){ // dawne dane sprzed oddziałów – tylko do przypisania przez super administratora
+    for(const col of ['meetings','profiles','drivers'])FB.scopeUn.push(FB.fs.collection(base+'/lists/'+col).onSnapshot(s=>{S[col]=s.docs.map(d=>({...d.data(),id:d.data().id||d.id}));render()},e=>console.log(col,e)));
+    FB.scopeUn.push(FB.fs.doc(base+'/profile').onSnapshot(s=>{S.legacy=s.exists?{...s.data()}:{};render()},e=>console.log('profile',e)));
+  }
+  done();
+  if(!FB.migr){FB.migr=true;setTimeout(migrateLocal,1500)}
 }
-function startData(done,denied){
-  for(const col of ['refuels','meetings','profiles','drivers','vehicles','repairs','trips'])
-    FB.unsubs.push(FB.fs.collection(base+'/lists/'+col).onSnapshot(s=>{S[col]=s.docs.map(d=>({...d.data(),id:d.data().id||d.id}));done();render()},denied));
-  FB.unsubs.push(FB.fs.doc(base+'/profile').onSnapshot(s=>{S.legacy=s.exists?{...s.data()}:{};done();render()},denied));
-  setTimeout(migrateLocal,1500);
+// dane bez oddziału (sprzed wprowadzenia oddziałów) – lista do przypisania
+function unassigned(){
+  if(!isSuper()||viewBr()!=='*')return null;
+  const out=[];
+  for(const x of S.staffAll)if(!x.br)out.push(['staff',x]);
+  for(const col of ['vehicles','refuels','repairs','trips'])for(const x of S[col])if(!x.br)out.push([col,x]);
+  const stored=new Set(S.vehicles.map(x=>x.id));
+  for(const v of vehicles())if(!stored.has(v.id))out.push(['vehicles',v]); // pojazdy z dawnych profili
+  return out;
+}
+async function assignBr(br){
+  const list=unassigned()||[];let n=0;
+  for(let i=0;i<list.length;i+=400){
+    const bt=FB.fs.batch();
+    for(const [col,x] of list.slice(i,i+400)){bt.set(FB.fs.doc(col==='staff'?'staff/'+x.id:base+'/lists/'+col+'/'+x.id),{...x,br});n++}
+    await bt.commit();
+  }
+  return n;
 }
 // dane zapisane wcześniej tylko na tym urządzeniu (stara wersja aplikacji) – jednorazowo do bazy
 async function migrateLocal(){
@@ -855,8 +945,8 @@ async function migrateLocal(){
   const putNew=async(path,o)=>{const r=FB.fs.doc(path);const g=await r.get();if(!g.exists)await r.set(o)};
   try{
     const staffIds=S.staff.map(x=>x.id);let moved=0;
-    for(const c of ['vehicles','drivers','profiles'])for(const o of loc[c]){const x={...o};if(x.att&&!Array.isArray(x.att)){x.att={reg:await up(x.att.reg),pol:await up(x.att.pol)}}await putNew(base+'/lists/'+c+'/'+x.id,x);moved++}
-    for(const o of loc.refuels){const x={...o,att:await up(o.att)};if(!staffIds.includes(x.did))x.did=T.me;await putNew(base+'/lists/refuels/'+x.id,x);moved++}
+    for(const c of ['vehicles','drivers','profiles'])for(const o of loc[c]){const x={...o,br:o.br||defBr()};if(x.att&&!Array.isArray(x.att)){x.att={reg:await up(x.att.reg),pol:await up(x.att.pol)}}await putNew(base+'/lists/'+c+'/'+x.id,x);moved++}
+    for(const o of loc.refuels){const x={...o,att:await up(o.att),br:o.br||defBr()};if(!staffIds.includes(x.did))x.did=T.me;await putNew(base+'/lists/refuels/'+x.id,x);moved++}
     for(const o of loc.meetings){await putNew('tm/'+T.me+'/meetings/'+o.id,{...o,by:o.by&&staffIds.includes(o.by)?o.by:T.me});moved++}
     if(hasData(leg))await putNew(base+'/profile',leg);
     LS.set(key,true);if(moved)toast('Przeniesiono do bazy dane zapisane wcześniej na tym urządzeniu ('+moved+').');
@@ -864,12 +954,12 @@ async function migrateLocal(){
 }
 // jednorazowy import danych z wersji na claude.ai (uruchamia administrator)
 window.flotaImport=async function(ex){
-  if(!isAdmin())throw new Error('tylko administrator');
+  if(!isSuper())throw new Error('tylko super administrator');
   const map={};for(const o of ex.staff||[]){const st=S.staff.find(x=>normMpk(x.mpk)===normMpk(o.mpk));if(st)map[o.id]=st.id}
   const putNew=async(path,o)=>{const r=FB.fs.doc(path);const g=await r.get();if(g.exists)return 0;await r.set(o);return 1};
   let n=0;const clean=list=>(list||[]).filter(a=>a&&a.kind!=='asset'&&a.kind!=='idb');
-  for(const c of ['vehicles','drivers','profiles'])for(const o of ex[c]||[]){const x={...o};if(x.att&&!Array.isArray(x.att))x.att={reg:clean(x.att.reg),pol:clean(x.att.pol)};n+=await putNew(base+'/lists/'+c+'/'+x.id,x)}
-  for(const o of ex.refuels||[]){const x={...o,att:clean(o.att)};if(x.did&&map[x.did])x.did=map[x.did];n+=await putNew(base+'/lists/refuels/'+x.id,x)}
+  for(const c of ['vehicles','drivers','profiles'])for(const o of ex[c]||[]){const x={...o,br:defBr()};if(x.att&&!Array.isArray(x.att))x.att={reg:clean(x.att.reg),pol:clean(x.att.pol)};n+=await putNew(base+'/lists/'+c+'/'+x.id,x)}
+  for(const o of ex.refuels||[]){const x={...o,att:clean(o.att),br:defBr()};if(x.did&&map[x.did])x.did=map[x.did];n+=await putNew(base+'/lists/refuels/'+x.id,x)}
   for(const [old,list] of Object.entries(ex.meetings||{})){const to=map[old];if(!to)continue;for(const m of list){const x={...m};if(x.by)x.by=map[x.by]||T.me;n+=await putNew('tm/'+to+'/meetings/'+x.id,x)}}
   if(ex.legacy&&hasData(ex.legacy))n+=await putNew(base+'/profile',ex.legacy);
   return {zapisano:n,pracownicy:map};
@@ -1136,16 +1226,17 @@ const canEditM=(who,m)=>T.canWrite&&(!T.on||who===T.me||m.by===T.me||isAdmin());
 function subMember(sid){
   if(T.subs[sid])return;
   T.members[sid]=T.members[sid]||{meetings:[]};
-  T.subs[sid]=T.db.collection('tm/'+sid+'/meetings').onSnapshot(s=>{T.members[sid].meetings=s.docs.map(d=>({...d.data(),id:d.id}));renderM()},e=>console.log('tm',sid,e));
+  T.subs[sid]=T.db.collection('tm/'+sid+'/meetings').onSnapshot(s=>{T.members[sid].meetings=s.docs.map(d=>({...d.data(),id:d.id}));render()},e=>console.log('tm',sid,e));
 }
-const isAdmin=()=>T.on&&!!S.staff.find(x=>x.id===T.me)?.admin;
-const memberName=sid=>S.staff.find(x=>x.id===sid)?.name||'Pracownik';
+const isAdmin=()=>T.on&&(isSuper()||!!T.mine?.admin);
+const memberName=sid=>S.staff.find(x=>x.id===sid)?.name||(sid&&sid===T.superId?'Super administrator':'Pracownik');
 const normMpk=v=>String(v||'').trim().toUpperCase().replace(/\s+/g,'');
 const rndHex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
 function checkSession(){
   if(!T.on){document.body.classList.remove('locked');return}
-  const st=T.uid&&S.staff.find(x=>x.id===T.uid);
-  if(st){if(T.me!==st.id){inspPending=true;if(T.loggedIn&&location.hash!=='#terminarz')location.hash='terminarz'}T.me=st.id;$('login').hidden=true;document.body.classList.remove('locked');$('who').hidden=false;$('whoName').textContent=st.name+' · MPK '+st.mpk;return}
+  const st=T.uid&&T.mine;
+  if(st&&!isSuper()&&!st.br&&T.setupReady){T.me=null;$('who').hidden=true;document.body.classList.add('locked');showLogin();$('lgErr').textContent='Twoje konto nie ma jeszcze przypisanego oddziału. Poproś administratora o przypisanie oddziału.';FB.auth.signOut();return}
+  if(st){if(T.me!==st.id){inspPending=true;if(T.loggedIn&&location.hash!=='#terminarz')location.hash='terminarz'}T.me=st.id;$('login').hidden=true;document.body.classList.remove('locked');$('who').hidden=false;$('whoName').textContent=st.name+' · MPK '+st.mpk+(isSuper()?'':(st.br?' · '+brName(st.br):''));fillBrSel();return}
   T.me=null;$('who').hidden=true;document.body.classList.add('locked');showLogin();
 }
 const authMsg=x=>{const c=x?.code||'';return /invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c)?'Nieprawidłowy MPK lub hasło.':/too-many-requests/.test(c)?'Za dużo prób logowania. Odczekaj chwilę i spróbuj ponownie.':/network/.test(c)?'Brak połączenia z internetem. Sprawdź sieć i spróbuj ponownie.':/weak-password/.test(c)?'Hasło jest za słabe – użyj co najmniej 6 znaków.':/email-already-in-use/.test(c)?'Ten MPK ma już konto w bazie.':'Nie udało się. Spróbuj ponownie.'};
@@ -1155,7 +1246,7 @@ function showLogin(){
   $('lgNameL').hidden=$('lgPass2L').hidden=!setup;
   $('lgT').textContent=setup?'Pierwsze uruchomienie':'Logowanie';
   $('lgBtn').textContent=setup?'Utwórz konto administratora':'Zaloguj';
-  const sub=!T.setupReady?'Łączenie z bazą…':setup?'Utwórz pierwsze konto – zostaniesz administratorem. Loginem jest Twój numer MPK. Kolejnych pracowników dodasz w zakładce Profile.':'';
+  const sub=!T.setupReady?'Łączenie z bazą…':setup?'Utwórz pierwsze konto – zostaniesz super administratorem. Loginem jest Twój numer MPK. Kolejnych pracowników dodasz w zakładce Profile.':'';
   $('lgSub').textContent=sub;$('lgSub').hidden=!sub;
   $('lgBtn').disabled=!T.setupReady||!!T.busy;
 }
@@ -1698,18 +1789,20 @@ function renderP(){
   const ds=drivers(),vs=vehicles(),cd=curD(),cv=curV();
   const item=(x,on,title,lines,pre)=>'<div class="pc'+(on?' on':'')+'"><div><div class="n">'+esc(title)+'</div>'+lines.filter(Boolean).map(l=>typeof l==='object'?'<div class="d'+(l.warn?' warn':'')+'">'+esc(l.txt)+'</div>':'<div class="d">'+esc(l)+'</div>').join('')+'</div>'+(on?'<span class="tag">domyślny</span>':'<span></span>')+'<div class="acts">'+(on?'':'<button type="button" data-'+pre+'a="'+esc(x.id)+'">Ustaw jako domyślny</button>')+'<button type="button" data-'+pre+'e="'+esc(x.id)+'">Edytuj</button><button type="button" data-'+pre+'x="'+esc(x.id)+'">Usuń</button></div></div>';
   if(T.on){
-    const adm=isAdmin();
-    $('dNew').hidden=!adm;
-    $('dList').innerHTML=(adm?'':'<p class="hint">Listę pracowników zmienia administrator. Swoje hasło zmienisz w „Moje konto”.</p>')+(ds.length?ds.map(d=>{const st=S.staff.find(x=>x.id===d.id)||{},on=d.id===T.me;
-      return '<div class="pc'+(on?' on':'')+'"><div><div class="n">'+esc(d.name||'Bez nazwiska')+'</div>'+(adm||on?'<div class="d">Login (MPK): '+esc(d.mpk||'—')+'</div><div class="d">'+(st.admin?'administrator':'pracownik')+'</div>':(st.admin?'<div class="d">administrator</div>':''))+'</div>'+(on?'<span class="tag">Ty</span>':'<span></span>')+((adm||on)?'<div class="acts">'+(adm?'<button type="button" data-de="'+esc(d.id)+'">Edytuj</button>'+(on?'':'<button type="button" data-dx="'+esc(d.id)+'">Usuń</button>'):'')+'</div>':'')+'</div>'}).join(''):'<div class="empty">Brak pracowników.</div>');
+    const adm=isAdmin(),sup=isSuper(),allV=viewBr()==='*';
+    $('dNew').hidden=!adm||(!sup&&!myBr());
+    const role=st=>st.id===T.superId?'super administrator':st.admin?'administrator oddziału':'pracownik';
+    $('dList').innerHTML=(adm?(sup?'':'<p class="hint">Dodajesz i usuwasz pracowników oddziału '+esc(brName(myBr()))+'.</p>'):'<p class="hint">Listę pracowników zmienia administrator. Swoje hasło zmienisz w „Moje konto”.</p>')+(ds.length?ds.map(d=>{const st=S.staff.find(x=>x.id===d.id)||{},on=d.id===T.me,canE=sup||(adm&&st.id!==T.superId&&st.br===myBr());
+      return '<div class="pc'+(on?' on':'')+'"><div><div class="n">'+esc(d.name||'Bez nazwiska')+((sup&&allV)||(sup&&st.br!==viewBr())?'<span class="brtag">'+esc(brName(st.br))+'</span>':'')+'</div>'+(adm||on?'<div class="d">Login (MPK): '+esc(d.mpk||'—')+'</div><div class="d">'+role(st)+'</div>':(st.admin||st.id===T.superId?'<div class="d">'+role(st)+'</div>':''))+'</div>'+(on?'<span class="tag">Ty</span>':'<span></span>')+(canE?'<div class="acts"><button type="button" data-de="'+esc(d.id)+'">Edytuj</button>'+(on?'':'<button type="button" data-dx="'+esc(d.id)+'">Usuń</button>')+'</div>':'')+'</div>'}).join(''):'<div class="empty">Brak pracowników.</div>');
+    renderBr();
   }else{
   $('dNew').hidden=false;
   $('dList').innerHTML=ds.length?ds.map(d=>item(d,cd&&d.id===cd.id,d.name||'Bez nazwiska',[d.mpk?'MPK '+d.mpk:'brak MPK'],'d')).join(''):'<div class="empty">Brak pracowników. Dodaj imię i nazwisko z MPK.</div>';
   }
   $('vList').innerHTML=vs.length?vs.map(v=>vCard(v,cv&&v.id===cv.id)).join(''):'<div class="empty">Brak pojazdów. Dodaj numer rejestracyjny, rodzaj paliwa i kartę flotową z PIN-em.</div>';
   // moje konto
-  const meSt=T.on&&S.staff.find(x=>x.id===T.me);
-  $('meBox').innerHTML=meSt?'<div class="me-card"><div><div class="n">'+esc(meSt.name)+'</div><div class="d">Login (MPK): '+esc(meSt.mpk||'—')+' · '+(meSt.admin?'administrator':'pracownik')+'</div></div><div class="acts"><button type="button" data-pw="1">Zmień hasło</button><button type="button" data-logout="1">Wyloguj</button></div></div>':'';
+  const meSt=T.on&&T.mine;
+  $('meBox').innerHTML=meSt?'<div class="me-card"><div><div class="n">'+esc(meSt.name)+'</div><div class="d">Login (MPK): '+esc(meSt.mpk||'—')+' · '+(isSuper()?'super administrator':meSt.admin?'administrator oddziału':'pracownik')+'</div><div class="d">Oddział: '+esc(brName(meSt.br))+'</div></div><div class="acts"><button type="button" data-pw="1">Zmień hasło</button><button type="button" data-logout="1">Wyloguj</button></div></div>':'';
   $('meBox').previousElementSibling.hidden=!meSt;
 }
 function vCard(v,on){
@@ -1718,7 +1811,7 @@ function vCard(v,on){
   const oilSub=op?(op.left>0?'za '+num(op.left)+' km'+(op.date&&op.now<op.trig?' · zadanie '+fmtD(op.date):'')+(op.rate||op.now>=op.trig?'':' · za mało tankowań'):'przekroczony o '+num(-op.left)+' km'):'ustaw w „Edytuj”';
   const doc=k=>{const n=v.att?.[k]?.length||0;return n?'<button type="button" data-doc="'+id+':'+k+'">'+esc(ATTS[k])+' ('+n+')</button>':'<button type="button" class="empty" data-ve="'+id+'" title="Dodaj zdjęcie w edycji pojazdu">'+esc(ATTS[k])+' – dodaj</button>'};
   return '<div class="vc'+(on?' on':'')+'">'
-    +'<div class="top"><div><div class="pl">'+esc(v.plate||'Pojazd bez numeru')+'</div><div class="car">'+esc([v.car,v.fuel||'ON'].filter(Boolean).join(' · '))+'</div></div>'+(on?'<span class="tag">domyślny</span>':'<button type="button" class="setdef" data-va="'+id+'">Ustaw jako domyślny</button>')+'</div>'
+    +'<div class="top"><div><div class="pl">'+esc(v.plate||'Pojazd bez numeru')+(T.on&&isSuper()&&viewBr()==='*'?'<span class="brtag">'+esc(brName(v.br))+'</span>':'')+'</div><div class="car">'+esc([v.car,v.fuel||'ON'].filter(Boolean).join(' · '))+'</div></div>'+(on?'<span class="tag">domyślny</span>':'<button type="button" class="setdef" data-va="'+id+'">Ustaw jako domyślny</button>')+'</div>'
     +'<div class="facts">'
       +fact('Przebieg',km?num(km)+' km':'—',v.kmDate?'z tankowania '+fmtD(v.kmDate):'')
       +fact('Przegląd techniczny',v.insp?fmtD(v.insp):'brak terminu',ii?(ii.days<0?'po terminie '+(-ii.days)+' dni':ii.days===0?'dziś':'za '+ii.days+' dni'):'ustaw w „Edytuj”',ii&&ii.days<=14)
@@ -1732,9 +1825,56 @@ function vCard(v,on){
   +'</div>';
 }
 const ATTS={reg:'Dowód rejestracyjny',pol:'Polisa'};
+function renderBr(){
+  const sup=isSuper();$('brBox').hidden=!sup;if(!sup)return;
+  const all=viewBr()==='*',un=unassigned();
+  let h='';
+  if(!S.branches.length)h+='<div class="brmig"><b>Utwórz pierwszy oddział</b><span>Każdy pracownik i pojazd musi mieć oddział. Po utworzeniu pierwszego oddziału przypiszę do niego wszystkich obecnych pracowników, pojazdy i ich historię – później możesz ich przenieść.</span></div>';
+  else if(un&&un.length)h+='<div class="brmig"><b>Dane bez oddziału: '+un.length+'</b><span>'+esc([['staff','pracownicy'],['vehicles','pojazdy'],['refuels','tankowania'],['repairs','naprawy'],['trips','karty drogowe']].map(([c,l])=>{const n=un.filter(x=>x[0]===c).length;return n?l+' '+n:''}).filter(Boolean).join(' · '))+'</span><div class="row"><select id="brMigSel">'+S.branches.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('')+'</select><button type="button" class="pri" id="brMigBtn">Przypisz do oddziału</button></div></div>';
+  else if(!all)h+='<p class="hint">Widok: '+esc(brName(viewBr()))+'. Aby zobaczyć dane wszystkich oddziałów, wybierz „Wszystkie oddziały” u góry.</p>';
+  h+=S.branches.map(b=>{const ns=all?S.staff.filter(x=>x.br===b.id).length:null,nv=all?S.vehicles.filter(x=>x.br===b.id&&!x.deleted).length:null;
+    return '<div class="brrow"><div><div class="n">'+esc(b.name)+(b.id===myBr()?'<span class="brtag">Twój oddział</span>':'')+'</div><div class="d">'+esc([b.city,ns!=null?ns+' prac.':'',nv!=null?nv+' poj.':''].filter(Boolean).join(' · '))+'</div></div><div class="acts"><button type="button" data-bv="'+esc(b.id)+'">Pokaż</button><button type="button" data-be="'+esc(b.id)+'">Edytuj</button><button type="button" data-bx="'+esc(b.id)+'">Usuń</button></div></div>'}).join('');
+  $('brList').innerHTML=h;
+}
+let bEdit=null;
+function openB(b){bEdit=b?.id||null;$('bForm').reset();$('bErr').textContent='';$('bTitle').textContent=b?'Edycja oddziału':'Nowy oddział';$('bName').value=b?.name||'';$('bCity').value=b?.city||'';
+  $('bHint').textContent=!b&&!S.branches.length?'To pierwszy oddział – zostaną do niego przypisani obecni pracownicy (w tym Ty), pojazdy i ich historia.':'';$('bDlg').hidden=false;$('bName').focus()}
+const closeB=()=>{$('bDlg').hidden=true;bEdit=null};
+$('bX').addEventListener('click',closeB);$('bCancel').addEventListener('click',closeB);
+$('brNew').addEventListener('click',()=>openB(null));
+$('bForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!isSuper())return;
+  const name=$('bName').value.trim(),city=$('bCity').value.trim();
+  if(!name){$('bErr').textContent='Podaj nazwę oddziału.';return}
+  if(S.branches.some(b=>b.id!==bEdit&&b.name.toLowerCase()===name.toLowerCase())){$('bErr').textContent='Oddział o tej nazwie już istnieje.';return}
+  const first=!bEdit&&!S.branches.length,id=bEdit||'br_'+uid();
+  $('bSave').disabled=true;
+  try{
+    await store.put('branches',{...(S.branches.find(b=>b.id===bEdit)||{}),id,name,city});
+    closeB();
+    if(first){LS.set('fm.vb','*');T.scope=null;startScope();await new Promise(r=>setTimeout(r,1200));const n=await assignBr(id);if(!T.mine.br)await FB.fs.doc('staff/'+T.mine.id).set({...T.mine,br:id});LS.set('fm.vb',id);toast('Utworzono oddział '+name+(n?' – przypisano '+n+' wpisów':''))}
+    else toast('Zapisano oddział '+name);
+  }catch(x){console.log(x);$('bErr').textContent='Nie udało się zapisać oddziału.'}
+  finally{$('bSave').disabled=false}
+});
+$('brList').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||!isSuper())return;
+  if(b.id==='brMigBtn'){const br=$('brMigSel').value;b.disabled=true;try{const n=await assignBr(br);toast('Przypisano do oddziału '+brName(br)+': '+n)}catch(x){console.log(x);toast('Nie udało się przypisać danych')}finally{b.disabled=false}return}
+  if(b.dataset.bv){LS.set('fm.vb',b.dataset.bv);fillBrSel();startScope();render();toast('Widok: '+brName(b.dataset.bv));return}
+  if(b.dataset.be){openB(S.branches.find(x=>x.id===b.dataset.be));return}
+  if(b.dataset.bx){const id=b.dataset.bx,br=S.branches.find(x=>x.id===id);
+    try{const [a,v]=await Promise.all([FB.fs.collection('staff').where('br','==',id).get(),FB.fs.collection(base+'/lists/vehicles').where('br','==',id).get()]);
+      const ns=a.docs.filter(d=>!d.data().removed).length,nv=v.docs.filter(d=>!d.data().deleted).length;
+      if(ns||nv){toast('Oddział ma przypisanych '+ns+' pracowników i '+nv+' pojazdów – najpierw przenieś ich do innego oddziału.');return}
+      await store.put('branches',{...br,deleted:true});if(LS.get('fm.vb',null)===id)LS.set('fm.vb','*');toast('Usunięto oddział '+br.name,()=>store.put('branches',{...br,deleted:false}))}
+    catch(x){console.log(x);toast('Nie udało się usunąć oddziału')}}
+});
 let dEdit=null,vEdit=null,pFocus=null;
 function openD(d){dEdit=d?d.id:null;pFocus=document.activeElement;$('dForm').reset();$('dErr').textContent='';$('dTitle').textContent=d?'Edycja pracownika':'Nowy pracownik';if(d){$('dName').value=d.name||'';$('dMpk').value=d.mpk||''}
-  $('dPassBox').hidden=!T.on;$('dAdm').checked=!!(d&&S.staff.find(x=>x.id===d.id)?.admin);$('dPassHint').textContent=d?'Hasło zmienia sam pracownik: Profile → Zmień hasło.':'Hasło co najmniej 6 znaków. Przekaż je pracownikowi osobiście.';
+  $('dPassBox').hidden=!T.on;const dst=d&&S.staff.find(x=>x.id===d.id);$('dAdm').checked=!!dst?.admin;
+  $('dAdmL').hidden=!isSuper()||(dst&&dst.id===T.superId);
+  $('dBrL').hidden=!T.on||!S.branches.length;
+  if(T.on){const opts=isSuper()?S.branches:S.branches.filter(b=>b.id===myBr());$('dBr').innerHTML=(isSuper()&&!dst?.br?'<option value="">— wybierz oddział —</option>':'')+opts.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('');$('dBr').value=dst?.br||(isSuper()?(viewBr()!=='*'?viewBr():''):myBr());$('dBr').disabled=!isSuper()}$('dPassHint').textContent=d?'Hasło zmienia sam pracownik: Profile → Zmień hasło.':'Hasło co najmniej 6 znaków. Przekaż je pracownikowi osobiście.';
   $('dPassF').hidden=!!d;$('dMpk').readOnly=!!(d&&T.on);
   $('dDlg').hidden=false;$('dName').focus()}
 function closeD(){$('dDlg').hidden=true;$('dForm').reset();dEdit=null;pFocus?.focus?.()}
@@ -1742,6 +1882,8 @@ function openV(v){
   vEdit=v?v.id:null;pFocus=document.activeElement;$('vForm').reset();$('vErr').textContent='';$('vTitle').textContent=v?'Edycja pojazdu':'Nowy pojazd';
   if(v){$('vPlate').value=v.plate||'';$('vCar').value=v.car||'';$('vFuel').value=v.fuel||'ON';$('vKm0').value=lastKm(v.id)||'';$('vCard').value=v.card||'';$('vInsp').value=v.insp||''}
   $('vOilEvery').value=v?.oilEvery||'';$('vOilLast').value=v?.oilLast??'';$('vAsoName').value=v?.aso?.name||'';$('vAsoCity').value=v?.aso?.city||'';$('vAsoPlace').value=v?.aso?.place||'';$('vAsoTel').value=v?.aso?.tel||'';
+  $('vBrL').hidden=!T.on||!S.branches.length;
+  if(T.on){const opts=isSuper()?S.branches:S.branches.filter(b=>b.id===myBr());$('vBr').innerHTML=opts.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('');$('vBr').value=v?.br||defBr()||opts[0]?.id||'';$('vBr').disabled=!isSuper()}
   $('vKeepL').hidden=!T.on;if(T.on){$('vKeep').innerHTML='<option value="">'+esc('Administrator ('+(defKeeper()?memberName(defKeeper()):'—')+')')+'</option>'+S.staff.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');$('vKeep').value=v?.keeper&&S.staff.some(x=>x.id===v.keeper)?v.keeper:''}
   vAtt={reg:[...(v?.att?.reg||[])],pol:[...(v?.att?.pol||[])]};vAdded=[];vRemoved=[];renderVAtt();
   const has=v&&getPin(v.id);$('vPinDel').hidden=!has;
@@ -1770,12 +1912,13 @@ $('dForm').addEventListener('submit',async e=>{
     if(!old&&!back&&!pw){$('dErr').textContent='Ustaw hasło dla nowego pracownika.';return}
     if(pw&&pw.length<6){$('dErr').textContent='Hasło musi mieć co najmniej 6 znaków.';return}
     if(pw&&pw!==$('dPass2').value){$('dErr').textContent='Hasła się różnią.';return}
-    const admin=$('dAdm').checked;
-    if(!admin&&old?.admin&&!S.staff.some(x=>x.id!==d.id&&x.admin)){$('dErr').textContent='Musi zostać co najmniej jeden administrator.';return}
+    const admin=isSuper()?$('dAdm').checked:!!old?.admin,br=isSuper()?$('dBr').value:myBr();
+    if(S.branches.length&&!br){$('dErr').textContent='Wybierz oddział pracownika.';return}
+    if(!isSuper()&&old&&(old.id===T.superId||old.br!==myBr())){$('dErr').textContent='Możesz zmieniać tylko pracowników swojego oddziału.';return}
     $('dSave').disabled=true;
     try{
-      if(old){await FB.fs.doc('staff/'+old.id).set({...old,name:d.name,admin});closeD();toast('Zapisano pracownika');return}
-      if(back){await FB.fs.doc('staff/'+back.id).set({...back,name:d.name,admin,removed:false});closeD();toast('Przywrócono konto pracownika – login: '+mpk+', hasło bez zmian.');return}
+      if(old){await FB.fs.doc('staff/'+old.id).set({...old,name:d.name,admin,br:br||old.br||''});if(old.id===T.me&&br!==old.br)LS.set('fm.vb',br);closeD();toast('Zapisano pracownika');return}
+      if(back){await FB.fs.doc('staff/'+back.id).set({...back,name:d.name,admin,br:br||back.br||'',removed:false});closeD();toast('Przywrócono konto pracownika – login: '+mpk+', hasło bez zmian.');return}
       // nowe konto w Firebase Authentication – osobna instancja, żeby administrator nie został wylogowany
       const sec=firebase.apps.find(x=>x.name==='dodaj')||firebase.initializeApp(FBCFG,'dodaj'),sa=sec.auth();
       try{await sa.setPersistence(firebase.auth.Auth.Persistence.NONE)}catch(e){}
@@ -1784,7 +1927,7 @@ $('dForm').addEventListener('submit',async e=>{
       catch(x){if(!/email-already-in-use/.test(x?.code||''))throw x;
         try{id=(await sa.signInWithEmailAndPassword(mpkEmail(mpk),pw)).user.uid}catch(y){$('dErr').textContent='Ten MPK ma już konto w bazie z innym hasłem. Podaj jego dotychczasowe hasło albo wybierz inny MPK.';return}}
       try{await sa.signOut()}catch(e){}
-      await FB.fs.doc('staff/'+id).set({id,name:d.name,mpk,admin,since:today()});
+      await FB.fs.doc('staff/'+id).set({id,name:d.name,mpk,admin,br:br||'',since:today()});
       closeD();toast('Dodano pracownika – login: '+mpk);
     }catch(x){console.log(x);$('dErr').textContent=x?.code==='permission-denied'?'Brak uprawnień – tylko administrator dodaje pracowników.':x?.code?authMsg(x):'Nie udało się zapisać.'}
     finally{$('dSave').disabled=false}
@@ -1802,6 +1945,7 @@ $('vForm').addEventListener('submit',async e=>{
     oilEvery:Math.round(Number($('vOilEvery').value)||0)||null,oilLast:$('vOilLast').value===''?null:Math.round(Number($('vOilLast').value)),
     aso:{name:$('vAsoName').value.trim(),city:$('vAsoCity').value.trim(),place:$('vAsoPlace').value.trim(),tel:$('vAsoTel').value.trim()},
     keeper:T.on?($('vKeep').value||null):null,autoSkip:old?.autoSkip||[]};
+  if(T.on&&S.branches.length){v.br=isSuper()?$('vBr').value:(old?.br||myBr());if(!v.br){$('vErr').textContent='Wybierz oddział pojazdu.';return}}
   if(v.oilEvery&&v.oilLast==null)v.oilLast=kmIn||lastKm(v.id)||0;
   if(!v.plate&&!v.car){$('vErr').textContent='Podaj numer rejestracyjny albo nazwę pojazdu.';return}
   if(vBusy){$('vErr').textContent='Poczekaj, aż zdjęcia się zapiszą.';return}
@@ -1827,7 +1971,7 @@ $('dList').addEventListener('click',e=>{
   if(b.dataset.pw){openPw();return}const id=b.dataset.da||b.dataset.de||b.dataset.dx,d=getD(id);if(!d)return;
   if(b.dataset.da){fOvD=null;setActD(id);toast('Domyślny pracownik do tankowania: '+(d.name||''))}
   if(b.dataset.de)openD(d);
-  if(b.dataset.dx){if(T.on){const st=S.staff.find(x=>x.id===id);if(!isAdmin())return;if(st.id===T.me){toast('Nie możesz usunąć własnego konta, gdy jesteś zalogowany.');return}if(st.admin&&!S.staff.some(x=>x.id!==id&&x.admin)){toast('Nie można usunąć ostatniego administratora.');return}T.db.doc('staff/'+id).set({...st,removed:true}).then(()=>toast('Usunięto pracownika '+(st.name||''),()=>T.db.doc('staff/'+id).set({...st,removed:false}))).catch(()=>toast('Nie udało się usunąć'));return}removeItem('drivers',d,d.name||'pracownik')}
+  if(b.dataset.dx){if(T.on){const st=S.staff.find(x=>x.id===id);if(!isAdmin())return;if(st.id===T.me){toast('Nie możesz usunąć własnego konta, gdy jesteś zalogowany.');return}if(st.id===T.superId){toast('Nie można usunąć super administratora.');return}if(!isSuper()&&st.br!==myBr()){toast('Możesz usuwać tylko pracowników swojego oddziału.');return}T.db.doc('staff/'+id).set({...st,removed:true}).then(()=>toast('Usunięto pracownika '+(st.name||''),()=>T.db.doc('staff/'+id).set({...st,removed:false}))).catch(()=>toast('Nie udało się usunąć'));return}removeItem('drivers',d,d.name||'pracownik')}
 });
 $('vList').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;

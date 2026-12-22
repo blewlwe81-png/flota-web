@@ -1,16 +1,22 @@
 rules_version = '2';
-// Flota i spotkania – reguły dostępu do bazy.
-// Dostęp mają tylko zalogowani pracownicy, którzy mają aktywny wpis w kolekcji staff.
-// Pracowników dodaje i usuwa wyłącznie administrator. PIN-y kart nie są zapisywane w bazie.
+// Flota i spotkania – reguły dostępu do bazy z podziałem na oddziały.
+// Super administrator (konto zapisane w meta/setup) widzi i zmienia wszystko.
+// Pozostali pracownicy widzą tylko dane swojego oddziału; administrator oddziału dodaje i usuwa jego pracowników.
+// PIN-y kart nie są zapisywane w bazie.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function staffDoc(id) { return /databases/$(database)/documents/staff/$(id); }
+    function setupDoc() { return /databases/$(database)/documents/meta/setup; }
+    function me() { return get(staffDoc(request.auth.uid)).data; }
     function member() {
-      return signedIn() && exists(staffDoc(request.auth.uid))
-        && get(staffDoc(request.auth.uid)).data.get('removed', false) != true;
+      return signedIn() && exists(staffDoc(request.auth.uid)) && me().get('removed', false) != true;
     }
-    function admin() { return member() && get(staffDoc(request.auth.uid)).data.get('admin', false) == true; }
+    function superAdmin() { return member() && exists(setupDoc()) && get(setupDoc()).data.admin == request.auth.uid; }
+    function myBr() { return me().get('br', ''); }
+    function hasBr() { return myBr() != ''; }
+    function branchAdmin() { return member() && hasBr() && me().get('admin', false) == true; }
+    function inMyBr(d) { return member() && hasBr() && d.get('br', '') == myBr(); }
 
     // Czy aplikacja ma już administratora (czytane przed zalogowaniem, bez danych osobowych).
     match /meta/setup {
@@ -21,29 +27,59 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // Lista pracowników. Pierwsze konto (administrator) zakłada się razem z meta/setup.
+    // Pracownicy.
     match /staff/{sid} {
-      allow read: if member();
-      allow create: if admin()
+      allow read: if superAdmin()
+        || (signedIn() && sid == request.auth.uid)
+        || inMyBr(resource.data);
+      allow create: if superAdmin()
+        || (branchAdmin()
+            && request.resource.data.get('br', '') == myBr()
+            && request.resource.data.get('admin', false) == false)
         || (sid == request.auth.uid
             && request.resource.data.admin == true
-            && !exists(/databases/$(database)/documents/meta/setup)
-            && getAfter(/databases/$(database)/documents/meta/setup).data.admin == request.auth.uid);
-      allow update: if admin();
+            && !exists(setupDoc())
+            && getAfter(setupDoc()).data.admin == request.auth.uid);
+      allow update: if superAdmin()
+        || (branchAdmin()
+            && sid != get(setupDoc()).data.admin
+            && resource.data.get('br', '') == myBr()
+            && request.resource.data.get('br', '') == myBr()
+            && request.resource.data.get('admin', false) == resource.data.get('admin', false)
+            && request.resource.data.mpk == resource.data.mpk);
       allow delete: if false;
     }
 
-    // Wspólne dane firmy: pojazdy, tankowania, notatki.
+    // Lista oddziałów: widzą wszyscy pracownicy, zmienia tylko super administrator.
+    match /data/users/firma/lists/branches/{id} {
+      allow read: if member();
+      allow write: if superAdmin();
+    }
+
+    // Dane oddziału: pojazdy, tankowania, naprawy, karty drogowe.
+    match /data/users/firma/lists/{col}/{id} {
+      allow read: if superAdmin()
+        || (col in ['vehicles', 'refuels', 'repairs', 'trips'] && inMyBr(resource.data));
+      allow create: if superAdmin()
+        || (col in ['vehicles', 'refuels', 'repairs', 'trips'] && inMyBr(request.resource.data));
+      allow update: if superAdmin()
+        || (col in ['vehicles', 'refuels', 'repairs', 'trips'] && inMyBr(resource.data) && inMyBr(request.resource.data));
+      allow delete: if superAdmin()
+        || (col in ['vehicles', 'refuels', 'repairs', 'trips'] && inMyBr(resource.data));
+    }
+
+    // Dawne dane sprzed oddziałów (profile) – tylko super administrator.
     match /data/{rest=**} {
-      allow read, write: if member();
+      allow read, write: if superAdmin();
     }
 
-    // Terminarz zespołu.
+    // Terminarz: pracownicy jednego oddziału widzą i planują swoje zadania.
     match /tm/{sid}/meetings/{mid} {
-      allow read, write: if member();
+      allow read, write: if superAdmin()
+        || (member() && hasBr() && get(staffDoc(sid)).data.get('br', '') == myBr());
     }
 
-    // Zdjęcia (kwity, dowody rejestracyjne, polisy).
+    // Zdjęcia (kwity, dowody rejestracyjne, polisy) – identyfikatory losowe, odczyt dla pracowników.
     match /files/{fid} {
       allow read: if member();
       allow create: if member() && request.resource.data.by == request.auth.uid
