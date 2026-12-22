@@ -372,6 +372,57 @@ td.n,th.n{text-align:right}
 #term .ft .pri{flex:1}
 #term .ft button:not(.pri){border-color:#f2f6ef;color:#f2f6ef}
 </style>
+<div id="vpDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="vpT">
+  <form class="box" id="vpForm" novalidate>
+    <div class="hd"><h3 id="vpT">Pojazd</h3><button type="button" class="x" id="vpX" aria-label="Zamknij">×</button></div>
+    <p class="hint" id="vpSub"></p>
+    <div class="vptabs" role="tablist"><button type="button" role="tab" id="vpTabF" data-vpt="f">Tankowania</button><button type="button" role="tab" id="vpTabR" data-vpt="r">Naprawy</button></div>
+    <div id="vpF">
+      <div class="stats vps" id="vpStats"></div>
+      <div id="vpFList"></div>
+    </div>
+    <div id="vpR" hidden>
+      <div id="vpRList"></div>
+      <button type="button" id="vpRNew">+ Dodaj naprawę</button>
+      <div id="vpRForm" class="rform" hidden>
+        <h4 id="vpRFT">Nowa naprawa</h4>
+        <div class="two">
+          <label>Data<input type="date" id="rDate"></label>
+          <label>Przebieg (km)<input type="number" id="rKm" inputmode="numeric" min="0" step="1"></label>
+        </div>
+        <label>Co naprawiono<textarea id="rDesc" rows="2" placeholder="np. wymiana klocków hamulcowych przód"></textarea></label>
+        <div class="two">
+          <label>Warsztat<input id="rShop" placeholder="np. ASO Toruń"></label>
+          <label>Koszt (zł, opcjonalnie)<input type="number" id="rCost" inputmode="decimal" min="0" step="0.01"></label>
+        </div>
+        <div class="att" id="rAttBox">
+          <div class="ah"><b>Zdjęcia (faktura, części, usterka)</b><span class="acts" style="gap:6px"><label class="up">Zrób zdjęcie<input type="file" accept="image/*" capture="environment"></label><label class="up">Z galerii<input type="file" accept="image/*" multiple></label></span></div>
+          <div class="thumbs" id="rAttList"></div>
+          <p class="hint" id="rAttHint"></p>
+        </div>
+        <p class="err" id="rErr"></p>
+        <div class="acts"><button class="pri" type="submit" id="rSave">Zapisz naprawę</button><button type="button" id="rCancel">Anuluj</button></div>
+      </div>
+    </div>
+  </form>
+</div>
+<style>
+.vptabs{display:flex;gap:6px}
+.vptabs button{flex:1;min-height:42px}
+.vptabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.vps{margin:0}
+.vpl{display:grid;gap:8px}
+.vpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start}
+.vpi .t{font-weight:700}
+.vpi .m{font-size:13px;color:var(--mut)}
+.vpi .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vpi .thumbs,.vpi .acts{grid-column:1/-1}
+.vpi .acts button{min-height:34px;padding:0 10px;font-size:13px;border-width:1px}
+.rform{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:12px}
+.rform h4{margin:0;font-size:17px}
+.rform textarea{width:100%;resize:vertical;font:inherit}
+#vpDlg .box{width:min(640px,100%)}
+</style>
 <div id="term" hidden role="dialog" aria-modal="true" aria-labelledby="tH">
   <div class="pan">
     <h3 id="tH">Dane do terminala</h3>
@@ -402,6 +453,7 @@ td.n,th.n{text-align:right}
 .th img{width:100%;height:100%;object-fit:cover;display:block}
 .th button.rm{position:absolute;top:2px;right:2px;min-height:24px;width:24px;padding:0;border-radius:50%;background:rgb(0 0 0/.65);color:#fff;border:0;font-size:14px;line-height:1}
 .docs{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.pc .docs{grid-column:1/-1}
 .docs button{min-height:34px;padding:0 10px;font-size:13px;border-width:1px}
 #viewer{position:fixed;inset:0;z-index:45;background:rgb(8 8 9/.92);display:grid;grid-template-rows:auto minmax(0,1fr) auto;color:#f2f6ef}
 #viewer[hidden]{display:none}
@@ -539,7 +591,7 @@ const MN=['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sier
 const fmtD=s=>{const d=parseD(s);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()};
 
 /* ---------- stan ---------- */
-const S={refuels:[],meetings:[],profiles:[],legacy:{},drivers:[],vehicles:[],staff:[],staffAll:[]};
+const S={refuels:[],meetings:[],profiles:[],legacy:{},drivers:[],vehicles:[],repairs:[],staff:[],staffAll:[]};
 let mode='local', DB=null, base='', dataReady=false;
 const LS={get(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 
@@ -559,7 +611,7 @@ const store={
   }
 };
 function useLocal(msg){document.body.classList.remove("locked");
-  mode='local';dataReady=true;
+  mode='local';dataReady=true;S.repairs=LS.get('fm.repairs',[]);
   S.refuels=LS.get('fm.refuels',[]);S.meetings=LS.get('fm.meetings',[]);S.profiles=LS.get('fm.profiles',[]);S.legacy=LS.get('fm.profile',{});S.drivers=LS.get('fm.drivers',[]);S.vehicles=LS.get('fm.vehicles',[]);
   $('sync').textContent=msg;render();
 }
@@ -582,7 +634,7 @@ async function init(){
   FB.fs.doc('meta/setup').onSnapshot(s=>{T.setup=s.exists;T.setupReady=true;if(!T.me)showLogin()},e=>{console.log('setup',e);T.setupReady=true;if(!T.me)showLogin()});
   FB.auth.onAuthStateChanged(u=>{if(u)startSession(u);else{stopSession();checkSession()}});
 }
-function stopSession(){FB.started=false;for(const f of FB.unsubs)try{f()}catch(e){}FB.unsubs=[];for(const id of Object.keys(T.subs)){try{T.subs[id]()}catch(e){}delete T.subs[id]}T.members={};T.uid=null;T.me=null;T.staffReady=false;mode='local';dataReady=false;S.staff=[];S.staffAll=[];for(const c of ['refuels','meetings','profiles','drivers','vehicles'])S[c]=[];S.legacy={};render()}
+function stopSession(){FB.started=false;for(const f of FB.unsubs)try{f()}catch(e){}FB.unsubs=[];for(const id of Object.keys(T.subs)){try{T.subs[id]()}catch(e){}delete T.subs[id]}T.members={};T.uid=null;T.me=null;T.staffReady=false;mode='local';dataReady=false;S.staff=[];S.staffAll=[];for(const c of ['refuels','meetings','profiles','drivers','vehicles','repairs'])S[c]=[];S.legacy={};render()}
 function startSession(u){
   stopSession();T.uid=u.uid;T.email=u.email;
   const done=()=>{mode='db';dataReady=true;$('sync').textContent='Dane zapisane w bazie Firebase – widoczne na każdym urządzeniu. PIN zostaje tylko na tym urządzeniu.'};
@@ -598,7 +650,7 @@ function startSession(u){
   },denied));
 }
 function startData(done,denied){
-  for(const col of ['refuels','meetings','profiles','drivers','vehicles'])
+  for(const col of ['refuels','meetings','profiles','drivers','vehicles','repairs'])
     FB.unsubs.push(FB.fs.collection(base+'/lists/'+col).onSnapshot(s=>{S[col]=s.docs.map(d=>({...d.data(),id:d.data().id||d.id}));done();render()},denied));
   FB.unsubs.push(FB.fs.doc(base+'/profile').onSnapshot(s=>{S.legacy=s.exists?{...s.data()}:{};done();render()},denied));
   setTimeout(migrateLocal,1500);
@@ -1168,7 +1220,7 @@ function renderP(){
   $('dNew').hidden=false;
   $('dList').innerHTML=ds.length?ds.map(d=>item(d,cd&&d.id===cd.id,d.name||'Bez nazwiska',[d.mpk?'MPK '+d.mpk:'brak MPK'],'d')).join(''):'<div class="empty">Brak pracowników. Dodaj imię i nazwisko z MPK.</div>';
   }
-  $('vList').innerHTML=vs.length?vs.map(v=>item(v,cv&&v.id===cv.id,v.plate||'Pojazd bez numeru',[[v.car,v.fuel||'ON',v.card?'karta •••• '+v.card:''].filter(Boolean).join(' · '),'Przebieg: '+(lastKm(v.id)?num(lastKm(v.id))+' km'+(v.kmDate?' · z tankowania '+fmtD(v.kmDate):''):'—'),inspInfo(v)||'Brak terminu przeglądu',getPin(v.id)?'PIN zapisany na tym urządzeniu':'brak PIN-u na tym urządzeniu'],'v').replace('<div class="acts">','<div class="docs">'+Object.keys(ATT).map(k=>(v.att?.[k]?.length?'<button type="button" data-doc="'+esc(v.id)+':'+k+'">'+esc(ATT[k])+' ('+v.att[k].length+')</button>':'<span class="d">'+esc(ATT[k])+': brak zdjęć</span>')).join('')+'</div><div class="acts">')).join(''):'<div class="empty">Brak pojazdów. Dodaj numer rejestracyjny, rodzaj paliwa i kartę flotową z PIN-em.</div>';
+  $('vList').innerHTML=vs.length?vs.map(v=>item(v,cv&&v.id===cv.id,v.plate||'Pojazd bez numeru',[[v.car,v.fuel||'ON',v.card?'karta •••• '+v.card:''].filter(Boolean).join(' · '),'Przebieg: '+(lastKm(v.id)?num(lastKm(v.id))+' km'+(v.kmDate?' · z tankowania '+fmtD(v.kmDate):''):'—'),inspInfo(v)||'Brak terminu przeglądu',getPin(v.id)?'PIN zapisany na tym urządzeniu':'brak PIN-u na tym urządzeniu'],'v').replace('<div class="acts">','<div class="docs"><button type="button" data-vpf="'+esc(v.id)+'">Tankowania ('+S.refuels.filter(x=>vidOf(x)===v.id).length+')</button><button type="button" data-vpr="'+esc(v.id)+'">Naprawy ('+S.repairs.filter(x=>x.vid===v.id).length+')</button></div><div class="docs">'+Object.keys(ATT).map(k=>(v.att?.[k]?.length?'<button type="button" data-doc="'+esc(v.id)+':'+k+'">'+esc(ATT[k])+' ('+v.att[k].length+')</button>':'<span class="d">'+esc(ATT[k])+': brak zdjęć</span>')).join('')+'</div><div class="acts">')).join(''):'<div class="empty">Brak pojazdów. Dodaj numer rejestracyjny, rodzaj paliwa i kartę flotową z PIN-em.</div>';
 }
 let dEdit=null,vEdit=null,pFocus=null;
 function openD(d){dEdit=d?d.id:null;pFocus=document.activeElement;$('dForm').reset();$('dErr').textContent='';$('dTitle').textContent=d?'Edycja pracownika':'Nowy pracownik';if(d){$('dName').value=d.name||'';$('dMpk').value=d.mpk||''}
@@ -1262,11 +1314,80 @@ $('dList').addEventListener('click',e=>{
 });
 $('vList').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.vpf||b.dataset.vpr){openVP(b.dataset.vpf||b.dataset.vpr,b.dataset.vpr?'r':'f');return}
   if(b.dataset.doc){const [id,k]=b.dataset.doc.split(':');const v=getV(id);if(v?.att?.[k]?.length)showViewer(v.att[k],0,ATT[k]+' · '+vLabel(v));return}const id=b.dataset.va||b.dataset.ve||b.dataset.vx,v=getV(id);if(!v)return;
   if(b.dataset.va){fOvV=null;setActV(id);toast('Domyślny pojazd do tankowania: '+vLabel(v))}
   if(b.dataset.ve)openV(v);
   if(b.dataset.vx)removeItem('vehicles',v,vLabel(v));
 });
+/* ---------- okno pojazdu: tankowania i naprawy ---------- */
+let vp={vid:null,tab:'f'},rEdit=null,rAtt=[],rAdded=[],rRemoved=[],rBusy=0,vpFocus=null;
+const money=v=>v>0?num(v,2)+' zł':'';
+function openVP(vid,tab){const v=getV(vid);if(!v)return;vpFocus=document.activeElement;vp={vid,tab:tab||'f'};closeRF(true);$('vpDlg').hidden=false;renderVP();$('vpX').focus()}
+function closeVP(){if(!$('vpRForm').hidden)closeRF();$('vpDlg').hidden=true;vp.vid=null;vpFocus?.focus?.()}
+function renderVP(){
+  if($('vpDlg').hidden||!vp.vid)return;const v=getV(vp.vid);if(!v){closeVP();return}
+  const rf=sortedR(v.id),rr=S.repairs.filter(x=>x.vid===v.id).sort((a,b)=>b.date.localeCompare(a.date)||(b.km||0)-(a.km||0));
+  $('vpT').textContent=vLabel(v);$('vpSub').textContent=[v.car,v.fuel,lastKm(v.id)?'przebieg '+num(lastKm(v.id))+' km':''].filter(Boolean).join(' · ');
+  $('vpTabF').textContent='Tankowania ('+rf.length+')';$('vpTabR').textContent='Naprawy ('+rr.length+')';
+  for(const [b,k] of [[$('vpTabF'),'f'],[$('vpTabR'),'r']])b.setAttribute('aria-selected',String(vp.tab===k));
+  $('vpF').hidden=vp.tab!=='f';$('vpR').hidden=vp.tab!=='r';
+  // tankowania pojazdu (wszyscy pracownicy)
+  const c=consumption(v.id),cs=rf.map(x=>c[x.id]).filter(x=>x!=null),y=today().slice(0,4);
+  $('vpStats').innerHTML=[[cs.length?num(cs.slice(-5).reduce((a,b)=>a+b,0)/Math.min(5,cs.length),1)+' l':'—','śr. spalanie /100 km'],[num(rf.filter(x=>x.date.slice(0,4)===y).reduce((a,x)=>a+(x.l||0),0),1)+' l','zatankowane w '+y],[String(rf.length),'tankowań razem']].map(([b,s])=>'<div class="stat"><b>'+esc(b)+'</b><span>'+esc(s)+'</span></div>').join('');
+  $('vpFList').innerHTML=rf.length?'<div class="vpl">'+rf.slice().reverse().map(x=>'<div class="vpi"><div><div class="t">'+esc(fmtD(x.date))+' · '+esc(num(x.km))+' km</div><div class="m">'+esc([whoOf(x),x.full?'do pełna':'',x.wash?'myjnia':'',x.note].filter(Boolean).join(' · '))+'</div></div><div class="r"><b>'+(x.l>0?esc(num(x.l,2))+' l':'—')+'</b>'+(c[x.id]!=null?'<div class="m">'+esc(num(c[x.id],1))+' l/100</div>':'')+'</div>'+(x.att?.length?'<div class="acts"><button type="button" data-vpk="'+esc(x.id)+'">Kwit ('+x.att.length+')</button></div>':'')+'</div>').join('')+'</div>':'<div class="empty">Brak tankowań tego pojazdu.</div>';
+  // naprawy
+  const sum=rr.reduce((a,x)=>a+(Number(x.cost)||0),0);
+  $('vpRList').innerHTML=rr.length?(sum>0?'<p class="hint">Koszt napraw razem: <b>'+esc(num(sum,2))+' zł</b></p>':'')+'<div class="vpl">'+rr.map(x=>'<div class="vpi"><div><div class="t">'+esc(fmtD(x.date))+(x.km?' · '+esc(num(x.km))+' km':'')+'</div><div>'+esc(x.desc||'')+'</div><div class="m">'+esc([x.shop,whoOf({did:x.by})?'wpisał: '+whoOf({did:x.by}):''].filter(Boolean).join(' · '))+'</div></div><div class="r"><b>'+esc(money(Number(x.cost)))+'</b></div>'+(x.att?.length?'<div class="thumbs">'+x.att.map((a,i)=>'<div class="th"><button type="button" class="v" data-rvw="'+esc(x.id)+':'+i+'" aria-label="Zdjęcie '+(i+1)+'"><img alt="" data-a="'+esc(JSON.stringify(a))+'"></button></div>').join('')+'</div>':'')+'<div class="acts"><button type="button" data-re="'+esc(x.id)+'">Edytuj</button><button type="button" data-rx="'+esc(x.id)+'">Usuń</button></div></div>').join('')+'</div>':'<div class="empty">Brak zapisanych napraw. Dodaj pierwszą – możesz dołączyć zdjęcie faktury.</div>';
+  fillImgs($('vpRList'));
+  $('vpRNew').hidden=!$('vpRForm').hidden;
+}
+function openRF(x){
+  rEdit=x?x.id:null;rAtt=(x?.att||[]).slice();rAdded=[];rRemoved=[];rBusy=0;
+  $('vpRFT').textContent=x?'Edycja naprawy':'Nowa naprawa';$('rErr').textContent='';
+  $('rDate').value=x?.date||today();$('rKm').value=x?.km||lastKm(vp.vid)||'';$('rDesc').value=x?.desc||'';$('rShop').value=x?.shop||'';$('rCost').value=x?.cost||'';
+  $('vpRForm').hidden=false;$('vpRNew').hidden=true;renderRAtt();$('rDesc').focus();
+}
+function closeRF(keep){if(!keep)for(const a of rAdded)dropAtt(a);rAdded=[];rRemoved=[];rAtt=[];rEdit=null;$('vpRForm').hidden=true;$('vpRNew').hidden=false}
+function renderRAtt(){
+  $('rAttList').innerHTML=rAtt.map((a,i)=>'<div class="th"><button type="button" class="v" data-rav="'+i+'" aria-label="Zdjęcie '+(i+1)+'"><img alt="" data-a="'+esc(JSON.stringify(a))+'"></button><button type="button" class="rm" data-rar="'+i+'" aria-label="Usuń zdjęcie">×</button></div>').join('');
+  fillImgs($('rAttList'));$('rAttHint').textContent=rBusy?'Zapisywanie zdjęcia…':'';$('rSave').disabled=rBusy>0;
+}
+$('rAttBox').addEventListener('change',async e=>{
+  const inp=e.target.closest('input[type=file]');if(!inp)return;const files=[...inp.files];inp.value='';
+  for(const f of files){if(!/^image\//.test(f.type)){toast('Dodaj zdjęcie (JPG, PNG…)');continue}
+    rBusy++;renderRAtt();try{const a=await saveAtt(f);rAtt.push(a);rAdded.push(a)}catch(x){console.log(x);toast('Nie udało się zapisać zdjęcia')}rBusy--;renderRAtt()}
+});
+$('rAttBox').addEventListener('click',e=>{
+  const v=e.target.closest('[data-rav]'),r=e.target.closest('[data-rar]');
+  if(v)showViewer(rAtt,+v.dataset.rav,'Naprawa');
+  if(r){const [a]=rAtt.splice(+r.dataset.rar,1);if(rAdded.includes(a)){rAdded=rAdded.filter(x=>x!==a);dropAtt(a)}else rRemoved.push(a);renderRAtt()}
+});
+$('vpForm').addEventListener('submit',async e=>{
+  e.preventDefault();if($('vpRForm').hidden||rBusy)return;
+  const desc=$('rDesc').value.trim(),km=Math.round(Number($('rKm').value)||0),cost=Number($('rCost').value)||0;
+  if(!$('rDate').value){$('rErr').textContent='Podaj datę naprawy.';return}
+  if(!desc){$('rErr').textContent='Opisz, co naprawiono.';$('rDesc').focus();return}
+  const old=rEdit&&S.repairs.find(x=>x.id===rEdit);
+  const o={...(old||{}),id:rEdit||uid(),vid:vp.vid,date:$('rDate').value,km:km||null,desc,shop:$('rShop').value.trim(),cost:cost||null,att:rAtt.slice(),by:old?.by||T.me||null,at:old?.at||today()};
+  $('rSave').disabled=true;
+  try{await store.put('repairs',o);for(const a of rRemoved)dropAtt(a);rAdded=[];closeRF(true);toast(old?'Zapisano naprawę':'Dodano naprawę');renderVP()}
+  catch(x){console.log(x);$('rErr').textContent='Nie udało się zapisać. Spróbuj ponownie.'}
+  finally{$('rSave').disabled=false}
+});
+$('vpRNew').addEventListener('click',()=>openRF(null));
+$('rCancel').addEventListener('click',()=>{closeRF();renderVP()});
+$('vpX').addEventListener('click',closeVP);
+$('vpDlg').addEventListener('click',async e=>{
+  if(e.target===$('vpDlg')){closeVP();return}
+  const t=e.target.closest('[data-vpt]');if(t){vp.tab=t.dataset.vpt;renderVP();return}
+  const k=e.target.closest('[data-vpk]');if(k){const x=S.refuels.find(r=>r.id===k.dataset.vpk);if(x?.att?.length)showViewer(x.att,0,'Kwit · '+fmtD(x.date));return}
+  const w=e.target.closest('[data-rvw]');if(w){const [id,i]=w.dataset.rvw.split(':');const x=S.repairs.find(r=>r.id===id);if(x)showViewer(x.att,+i,'Naprawa · '+fmtD(x.date));return}
+  const ed=e.target.closest('[data-re]');if(ed){const x=S.repairs.find(r=>r.id===ed.dataset.re);if(x){if(!$('vpRForm').hidden)closeRF();openRF(x)}return}
+  const dl=e.target.closest('[data-rx]');if(dl){const x=S.repairs.find(r=>r.id===dl.dataset.rx);if(!x)return;
+    try{await store.del('repairs',x.id);renderVP();let undone=false;toast('Usunięto naprawę z '+fmtD(x.date),async()=>{undone=true;try{await store.put('repairs',x);renderVP()}catch(e){}});setTimeout(()=>{if(!undone&&!S.repairs.some(r=>r.id===x.id))for(const a of x.att||[])dropAtt(a)},8000)}catch(e){toast('Nie udało się usunąć')}}
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('viewer').hidden&&!$('vpDlg').hidden)closeVP()});
 let pinT;
 function hidePin(){clearTimeout(pinT);$('pinV').textContent='••••';$('pinBtn').textContent=getPin(curV()?.id)?'Pokaż PIN':'Dodaj PIN'}
 $('pinBtn').addEventListener('click',()=>{
@@ -1363,7 +1484,7 @@ function applyTheme(t){document.documentElement.dataset.ui=t;try{localStorage.se
 $('themeBtn').addEventListener('click',()=>applyTheme(document.documentElement.dataset.ui==='light'?'dark':'light'));
 applyTheme(document.documentElement.dataset.ui==='light'?'light':'dark');
 
-function render(){setTimeout(inspAlert,0);fillSelects();renderCard();renderR();renderM();renderP();kmHint()}
+function render(){setTimeout(inspAlert,0);fillSelects();renderCard();renderR();renderM();renderP();renderVP();kmHint()}
 
 addEventListener('claude:export',e=>{e.detail.setRows('#fList',sortedR(null).map(x=>({Data:fmtD(x.date),'Przebieg km':x.km,Litry:x.l,Paliwo:x.fuel,'Do pełna':x.full?'tak':'nie',Myjnia:x.wash?'tak':'nie',Notatka:x.note||''})));e.detail.setRows('#mList',myM().map(m=>({Data:fmtD(m.date),Godzina:m.time,Klient:m.client,Temat:m.topic||'',Miejsce:m.place||'',Kontakt:m.contact||'',Odbyte:m.done?'tak':'nie'})))});
 
