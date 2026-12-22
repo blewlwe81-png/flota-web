@@ -208,6 +208,32 @@ td.n,th.n{text-align:right}
 #mForm{width:min(560px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 50px rgb(0 0 0/.35)}
 #mForm .hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #mForm .hd h3{margin:0}
+.msec{border:0;border-top:1px solid var(--line);margin:0;padding:12px 0 0;display:grid;gap:10px;min-width:0}
+.msec legend{padding:0 8px 0 0;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.msec textarea{width:100%;resize:vertical;font:inherit}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mwhen{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+.dwrap{display:flex;gap:6px;align-items:stretch}
+.dwrap input{flex:1;min-width:0}
+.dwrap button{min-height:44px;width:40px;padding:0;flex:none;font-size:20px;line-height:1;border-width:1px}
+.macts{display:grid;gap:8px;position:sticky;bottom:-18px;background:var(--card);padding:10px 0 4px;margin-top:2px;border-top:1px solid var(--line)}
+.macts .mmain{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}.mmain #mCancel{min-height:50px;padding:0 18px}.macts .mmain #mSave{min-height:50px;font-size:16px;flex:none;width:100%}
+.mrow2:not(:has(button:not([hidden]))){display:none}
+.lrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.qd{display:flex;gap:4px}.qd button{min-height:28px;padding:0 9px;font-size:12px;border-width:1px;border-radius:999px;font-weight:600}
+.mdurl{display:none!important}
+.mwhen{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)!important}
+.durl{font-size:14px;font-weight:600;margin-bottom:-4px}
+.durc{display:flex;gap:6px;flex-wrap:wrap}
+.durc button{flex:1 1 0;min-width:56px;min-height:40px;padding:0 6px;font-size:14px;border-width:1px}
+.durc button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#mForm input,#mForm select{min-height:44px}
+@media(max-width:600px){.two.m1{grid-template-columns:minmax(0,1fr)}.mwhen{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.mmain #mCancel{padding:0 14px}}
+.mrow{display:flex;gap:8px;flex-wrap:wrap}
+.mrow button{min-height:40px;font-size:14px;border-width:1px}
+.mrow .mdel{margin-left:auto;border-color:transparent;color:var(--acc)}
+@media(max-width:600px){.mwhen .mdate{grid-column:1/-1}.macts{bottom:calc(-18px - env(safe-area-inset-bottom,0px))}}
+
 #mX{min-height:40px;width:40px;padding:0;border-width:1px;font-size:20px}
 @media(max-width:900px){.week{grid-template-columns:minmax(0,1fr)}.dcol{min-height:0}}
 </style>
@@ -230,32 +256,46 @@ td.n,th.n{text-align:right}
     <form class="box" id="mForm" novalidate>
       <div class="hd"><h3 id="mTitle">Dodaj spotkanie</h3><button type="button" id="mX" aria-label="Zamknij">×</button></div>
       <label id="mAssL" hidden>Pracownik (dla kogo)<select id="mAss"></select></label>
-      <div class="ac">
-        <label>Klient<input id="mCli" required placeholder="zacznij pisać – podpowiem klientów" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="mCliAc" aria-expanded="false"></label>
-        <div id="mCliAc" class="acl" role="listbox" aria-label="Podpowiedzi klientów" hidden></div>
-      </div>
-      <datalist id="mCliList"></datalist><datalist id="mCityList"></datalist>
-      <p class="hint" id="mCliHint" hidden></p>
-      <div class="two">
-        <label>Data<input type="date" id="mDate" required><span class="mshift"><button type="button" data-shift="-1">‹ Dzień wcześniej</button><button type="button" data-shift="1">Dzień później ›</button></span></label>
-        <label>Godzina<input type="time" id="mTime" required></label>
-      </div>
-      <div class="two">
-        <label>Czas trwania<select id="mDur"><option value="30">30 min</option><option value="60" selected>1 godz.</option><option value="90">1,5 godz.</option><option value="120">2 godz.</option><option value="240">4 godz.</option></select></label>
-        <label>Kontakt<input id="mTel" placeholder="osoba / telefon"></label>
-      </div>
-      <label>Rezerwacja pojazdu<select id="mVeh"></select></label>
-      <p class="hint" id="mVehHint"></p>
-      <div class="two">
-        <label>Miejscowość<input id="mCity" list="mCityList" autocomplete="off" placeholder="np. Kraków"></label>
-        <label>Adres<input id="mPlace" placeholder="ulica lub online"></label>
-      </div>
-      <div class="nav" id="mNav" hidden><a id="mNavA" class="navbtn" target="_blank" rel="noopener">Wyznacz trasę w Google Maps</a><span class="hint" id="mNavT"></span></div>
-      <label>Temat<input id="mTopic" placeholder="np. prezentacja oferty"></label>
-      <label>Notatki<textarea id="mNote"></textarea></label>
+      <fieldset class="msec"><legend>Klient</legend>
+        <div class="ac">
+          <label>Nazwa klienta<input id="mCli" required placeholder="zacznij pisać – podpowiem klientów" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="mCliAc" aria-expanded="false"></label>
+          <div id="mCliAc" class="acl" role="listbox" aria-label="Podpowiedzi klientów" hidden></div>
+        </div>
+        <datalist id="mCliList"></datalist><datalist id="mCityList"></datalist>
+        <p class="hint" id="mCliHint" hidden></p>
+        <div class="two m1">
+          <label>Temat<input id="mTopic" placeholder="np. prezentacja oferty"></label>
+          <label>Kontakt<input id="mTel" placeholder="osoba / telefon" autocomplete="off"></label>
+        </div>
+      </fieldset>
+      <fieldset class="msec"><legend>Kiedy</legend>
+        <div class="mwhen">
+          <label class="mdate"><span class="lrow">Data<span class="qd"><button type="button" data-qd="0">Dziś</button><button type="button" data-qd="1">Jutro</button><button type="button" data-qd="mon">Pon.</button></span></span><span class="dwrap"><button type="button" data-shift="-1" aria-label="Dzień roboczy wcześniej" title="Dzień wcześniej">‹</button><input type="date" id="mDate" required><button type="button" data-shift="1" aria-label="Dzień roboczy później" title="Dzień później">›</button></span></label>
+          <label>Godzina<input type="time" id="mTime" required></label>
+          <label class="mdurl">Czas trwania<select id="mDur"><option value="30">30 min</option><option value="60" selected>1 godz.</option><option value="90">1,5 godz.</option><option value="120">2 godz.</option><option value="240">4 godz.</option></select></label>
+        </div>
+        <div class="durl">Czas trwania</div><div class="durc" role="group" aria-label="Czas trwania"><button type="button" data-dur="30">30 min</button><button type="button" data-dur="60">1 h</button><button type="button" data-dur="90">1,5 h</button><button type="button" data-dur="120">2 h</button><button type="button" data-dur="240">4 h</button></div>
+      </fieldset>
+      <fieldset class="msec"><legend>Gdzie</legend>
+        <div class="two m1">
+          <label>Miejscowość<input id="mCity" list="mCityList" autocomplete="off" placeholder="np. Kraków"></label>
+          <label>Adres<input id="mPlace" placeholder="ulica lub „online”"></label>
+        </div>
+        <div class="nav" id="mNav" hidden><a id="mNavA" class="navbtn" target="_blank" rel="noopener">Wyznacz trasę w Google Maps</a><span class="hint" id="mNavT"></span></div>
+      </fieldset>
+      <fieldset class="msec"><legend>Pojazd</legend>
+        <label class="vh" for="mVeh">Rezerwacja pojazdu</label><select id="mVeh"></select>
+        <p class="hint" id="mVehHint"></p>
+      </fieldset>
+      <fieldset class="msec"><legend>Notatki</legend>
+        <label class="vh" for="mNote">Notatki</label><textarea id="mNote" rows="2" placeholder="dodatkowe informacje"></textarea>
+      </fieldset>
       <p class="hint" id="mWho" hidden></p>
       <p class="err" id="mErr"></p>
-      <div class="acts"><button class="pri" type="submit" id="mSave">Dodaj do terminarza</button><button type="button" id="mDone" hidden>Oznacz jako odbyte</button><button type="button" id="mDel" hidden>Usuń</button><button type="button" id="mCancel">Anuluj</button></div>
+      <div class="macts">
+        <div class="mrow mrow2"><button type="button" id="mDone" hidden>✓ Oznacz jako odbyte</button><button type="button" id="mDel" class="mdel" hidden>Usuń</button></div>
+        <div class="mrow mmain"><button type="button" id="mCancel">Anuluj</button><button class="pri" type="submit" id="mSave">Dodaj do terminarza</button></div>
+      </div>
     </form>
   </div>
 </section>
@@ -312,7 +352,7 @@ td.n,th.n{text-align:right}
     </div>
       <h3 class="sideh3">Aplikacja</h3>
       <p class="hint" id="sync" style="margin:0 0 8px">Łączenie z zapisem danych…</p>
-      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.6</small></span></a>
+      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.7</small></span></a>
       <p class="hint">PIN-y kart zostają wyłącznie w tej przeglądarce na tym urządzeniu: nie trafiają do wspólnego zapisu danych ani na inne urządzenia.</p>
     </div>
   </div>
@@ -640,7 +680,7 @@ body.locked{padding-bottom:0}
     <label id="lgPass2L" hidden>Powtórz hasło<input type="password" id="lgPass2" autocomplete="new-password"></label>
     <p class="err" id="lgErr"></p>
     <button class="pri" type="submit" id="lgBtn">Zaloguj</button>
-    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.6</small></span></a>
+    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.7</small></span></a>
   </form>
 </div>
 <div id="toast" hidden role="status"><span id="tMsg"></span><button id="tUndo" class="sm" type="button">Cofnij</button></div>
@@ -1163,7 +1203,7 @@ $('mCli').addEventListener('keydown',e=>{
 $('mCliAc').addEventListener('pointerdown',e=>e.preventDefault());
 $('mCliAc').addEventListener('click',e=>{const o=e.target.closest('[data-i]');if(o)acPick(+o.dataset.i)});
 
-function openM(){
+function openM(){setTimeout(()=>syncDur(),0);
   setTimeout(navUpdate,0);
   $('mAssL').hidden=!T.on;
   if(T.on){const cur=mOwner||$('mAss').dataset.want||T.me;$('mAss').innerHTML=[T.me,...S.staff.map(x=>x.id).filter(i=>i!==T.me).sort((a,b)=>memberName(a).localeCompare(memberName(b),'pl'))].filter(Boolean).map(i=>'<option value="'+esc(i)+'">'+esc(memberName(i))+(i===T.me?' (Ty)':'')+'</option>').join('');$('mAss').value=cur;$('mAss').dataset.want='';$('mAss').disabled=mRO}
@@ -1291,6 +1331,10 @@ $('mList').addEventListener('click',e=>{
 });
 /* ---------- przesuwanie zadań między dniami (przeciągnij i upuść) ---------- */
 function nextWorkDay(dateStr,dir){let d=parseD(dateStr);do{d=new Date(d.getTime()+dir*864e5)}while(d.getDay()===0||d.getDay()===6);return isoD(d)}
+function syncDur(){const v=$('mDur').value;for(const b of document.querySelectorAll('[data-dur]'))b.setAttribute('aria-pressed',String(b.dataset.dur===v))}
+for(const b of document.querySelectorAll('[data-dur]'))b.addEventListener('click',()=>{$('mDur').value=b.dataset.dur;syncDur();$('mDur').dispatchEvent(new Event('change',{bubbles:true}))});
+$('mDur').addEventListener('change',syncDur);
+for(const b of document.querySelectorAll('[data-qd]'))b.addEventListener('click',()=>{const t=today();let v=b.dataset.qd==='0'?t:b.dataset.qd==='1'?nextWorkDay(t,1):isoD(new Date(monday(parseD(t)).getTime()+7*864e5));if(b.dataset.qd==='1'&&!/^[0-9]/.test(v))v=t;$('mDate').value=v;$('mDate').dispatchEvent(new Event('change',{bubbles:true}))});
 for(const b of document.querySelectorAll('[data-shift]'))b.addEventListener('click',e=>{e.preventDefault();const v=$('mDate').value||today();$('mDate').value=nextWorkDay(v,+b.dataset.shift);$('mDate').dispatchEvent(new Event('change',{bubbles:true}))});
 async function moveMeeting(who,id,toDay,toRow){
   const m=listOf(who).find(x=>x.id===id);if(!m)return;
