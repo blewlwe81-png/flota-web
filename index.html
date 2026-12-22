@@ -299,7 +299,7 @@ td.n,th.n{text-align:right}
       </div>
     </div>
       <p class="hint" id="sync" style="margin:0 0 8px">Łączenie z zapisem danych…</p>
-      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.2</small></span></a>
+      <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.3</small></span></a>
       <p class="hint">PIN-y kart zostają wyłącznie w tej przeglądarce na tym urządzeniu: nie trafiają do wspólnego zapisu danych ani na inne urządzenia.</p>
     </div>
   </div>
@@ -332,6 +332,24 @@ td.n,th.n{text-align:right}
         <label>Aktualny przebieg (km)<input type="number" id="vKm0" inputmode="numeric" min="0"></label>
       </div>
       <label>Termin przeglądu technicznego<input type="date" id="vInsp"></label>
+      <div class="vsec">
+        <b>Przegląd olejowy</b>
+        <div class="two">
+          <label>Co ile km<input type="number" id="vOilEvery" inputmode="numeric" min="0" step="1000" placeholder="np. 30000"></label>
+          <label>Przebieg przy ostatniej wymianie<input type="number" id="vOilLast" inputmode="numeric" min="0" step="1"></label>
+        </div>
+        <p class="hint" id="vOilHint">Zadanie w terminarzu pojawi się w dniu, w którym pojazd szacunkowo będzie miał 3000 km do przeglądu (na podstawie tankowań).</p>
+      </div>
+      <div class="vsec">
+        <b>Domyślne ASO / serwis</b>
+        <label>Nazwa (klient w terminarzu)<input id="vAsoName" placeholder="np. ASO Skoda Auto-Kowalski"></label>
+        <div class="two">
+          <label>Miasto<input id="vAsoCity"></label>
+          <label>Adres<input id="vAsoPlace" placeholder="ulica i numer"></label>
+        </div>
+        <label>Telefon (opcjonalnie)<input id="vAsoTel" inputmode="tel"></label>
+      </div>
+      <label id="vKeepL">Zadania przeglądów trafiają do terminarza<select id="vKeep"></select></label>
       <div class="att" id="vAttBox">
         <div class="ah"><b>Dowód rejestracyjny</b><label class="up">+ Zdjęcie<input type="file" accept="image/*" multiple data-att="reg"></label></div>
         <div class="thumbs" id="vAtt-reg"></div>
@@ -396,6 +414,7 @@ td.n,th.n{text-align:right}
           <label>Warsztat<input id="rShop" placeholder="np. ASO Toruń"></label>
           <label>Koszt (zł, opcjonalnie)<input type="number" id="rCost" inputmode="decimal" min="0" step="0.01"></label>
         </div>
+        <label class="chk"><input type="checkbox" id="rOil"> To był przegląd olejowy (wymiana oleju) – licz nowy cykl od tego przebiegu</label>
         <div class="att" id="rAttBox">
           <div class="ah"><b>Zdjęcia (faktura, części, usterka)</b><span class="acts" style="gap:6px"><label class="up">Zrób zdjęcie<input type="file" accept="image/*" capture="environment"></label><label class="up">Z galerii<input type="file" accept="image/*" multiple></label></span></div>
           <div class="thumbs" id="rAttList"></div>
@@ -423,6 +442,8 @@ td.n,th.n{text-align:right}
 .rform h4{margin:0;font-size:17px}
 .rform textarea{width:100%;resize:vertical;font:inherit}
 #vpDlg .box{width:min(640px,100%)}
+.vsec{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px}
+.vsec>b{font-size:15px}
 </style>
 <div id="term" hidden role="dialog" aria-modal="true" aria-labelledby="tH">
   <div class="pan">
@@ -547,7 +568,7 @@ body.locked{padding-bottom:0}
 <div id="inDlg" class="dlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="inT" aria-describedby="inList">
   <form class="box" id="inForm" novalidate>
     <div class="hd"><h3 id="inT">Zbliża się przegląd techniczny</h3><button type="button" class="x" id="inX" aria-label="Zamknij">×</button></div>
-    <p class="hint">Umów przegląd – termin mija w ciągu 7 dni lub już minął:</p>
+    <p class="hint" id="inHint">Umów przegląd – termin mija w ciągu 14 dni lub już minął:</p>
     <div id="inList"></div>
     <div class="acts"><button class="pri" type="submit" id="inOk">Rozumiem</button><button type="button" id="inGo">Pokaż pojazdy</button></div>
   </form>
@@ -574,7 +595,7 @@ body.locked{padding-bottom:0}
     <label id="lgPass2L" hidden>Powtórz hasło<input type="password" id="lgPass2" autocomplete="new-password"></label>
     <p class="err" id="lgErr"></p>
     <button class="pri" type="submit" id="lgBtn">Zaloguj</button>
-    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.2</small></span></a>
+    <a class="apkdl" href="Flota.apk" download="Flota.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span>Pobierz aplikację na Androida<small>Flota.apk · wersja 5.3</small></span></a>
   </form>
 </div>
 <div id="toast" hidden role="status"><span id="tMsg"></span><button id="tUndo" class="sm" type="button">Cofnij</button></div>
@@ -721,6 +742,68 @@ function inspInfo(v){
   const txt=d<0?'Przegląd po terminie od '+fmtD(v.insp)+' ('+(-d)+' dni)':d===0?'Przegląd dziś ('+fmtD(v.insp)+')':'Przegląd do '+fmtD(v.insp)+(d<=30?' – za '+d+(d===1?' dzień':' dni'):'');
   return {days:d,txt,warn:d<=30};
 }
+// średni przebieg dziennie z tankowań (ostatnie ~180 dni, a gdy za mało danych – cała historia)
+function kmPerDay(vid){
+  const r=sortedR(vid).filter(x=>x.km>0).sort((a,b)=>a.date.localeCompare(b.date));if(r.length<2)return null;
+  const lim=new Date(parseD(today()).getTime()-180*864e5);let sel=r.filter(x=>parseD(x.date)>=lim);if(sel.length<2)sel=r;
+  const a=sel[0],b=sel[sel.length-1],days=(parseD(b.date)-parseD(a.date))/864e5,km=b.km-a.km;
+  return days>=7&&km>0?km/days:null;
+}
+const OIL_EARLY=3000;
+function oilPlan(v){
+  if(!v?.oilEvery||v.oilEvery<=0)return null;
+  const last=Number(v.oilLast)||0,next=last+v.oilEvery,trig=next-OIL_EARLY,now=lastKm(v.id),rate=kmPerDay(v.id);
+  let date=null;
+  if(now>=trig)date=today();else if(rate)date=isoD(new Date(parseD(today()).getTime()+Math.ceil((trig-now)/rate)*864e5));
+  if(date){const d=parseD(date),wd=d.getDay();if(wd===6||wd===0)date=isoD(new Date(d.getTime()+(wd===6?2:1)*864e5))} // terminarz Pn–Pt
+  return {next,trig,now,left:next-now,rate,date};
+}
+function oilInfo(v){
+  const p=oilPlan(v);if(!p)return '';
+  const txt='Olej: następny przy '+num(p.next)+' km'+(p.left>0?' (za '+num(p.left)+' km'+(p.date&&p.now<p.trig?', zadanie ok. '+fmtD(p.date):'')+')':' – przekroczony o '+num(-p.left)+' km')+(p.rate||p.now>=p.trig?'':' · za mało tankowań, by oszacować datę');
+  return {txt,warn:p.now>=p.trig};
+}
+const isoD=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+function defKeeper(){const a=S.staff.filter(x=>x.admin).sort((x,y)=>(x.since||'').localeCompare(y.since||'')||x.id.localeCompare(y.id));return a[0]?.id||S.staff[0]?.id||null}
+const keeperOf=v=>!T.on?'__me':(v.keeper&&S.staff.some(x=>x.id===v.keeper)?v.keeper:defKeeper());
+function autoTask(v,kind,date,extra){
+  const a=v.aso||{},plate=v.plate||'';
+  return {id:'auto-'+kind+'-'+v.id+'-'+(kind==='oil'?extra.next:date),auto:kind,autoVid:v.id,autoDate:true,vid:v.id,plate,
+    client:a.name||(kind==='insp'?'Stacja kontroli pojazdów':'Serwis'),city:a.city||'',place:a.place||'',contact:a.tel||'',
+    date,time:'08:00',dur:60,done:false,by:T.on?(T.me||''):'',
+    topic:kind==='oil'?'Przegląd olejowy '+plate+' – co '+num(v.oilEvery)+' km, przy ok. '+num(extra.next)+' km (teraz '+num(extra.now)+' km)':'Przegląd techniczny '+plate+(v.car?' ('+v.car+')':''),
+    note:'Zadanie utworzone automatycznie.'};
+}
+// tworzy / przesuwa automatyczne zadania przeglądów (olejowy i techniczny) w terminarzu
+let autoBusy=false,autoSig='',autoAt=0;
+async function syncAutoTasks(){
+  if(autoBusy||!dataReady||(T.on&&!T.me))return;
+  const vs=vehicles(),sig=JSON.stringify(vs.map(v=>[v.id,v.insp,v.oilEvery,v.oilLast,v.keeper,v.aso,v.autoSkip,lastKm(v.id)]))+(T.on?S.staff.length:0);
+  if(sig===autoSig&&Date.now()-autoAt<10*60e3)return;
+  autoBusy=true;autoSig=sig;autoAt=Date.now();
+  try{
+    for(const v of vs){
+      const sid=keeperOf(v);if(!sid)continue;const skip=v.autoSkip||[],want=[];
+      if(v.insp)want.push(autoTask(v,'insp',v.insp));
+      const p=oilPlan(v);if(p&&p.date)want.push(autoTask(v,'oil',p.date,p));
+      for(const t of want){
+        if(skip.includes(t.id))continue;
+        const cur=await getM(t.id,sid);
+        if(!cur){await mPutRaw(t,sid);continue}
+        if(!cur.done&&cur.autoDate&&cur.auto==='oil'&&Math.abs(parseD(cur.date)-parseD(t.date))>=3*864e5)await mPutRaw({...cur,date:t.date,topic:t.topic},sid);
+      }
+      // stare automatyczne zadania tego pojazdu, już nieaktualne (zmiana terminu / nowy cykl)
+      const ids=want.map(t=>t.id);
+      for(const m of (T.on?teamMeetings():S.meetings.map(m=>({...m,_who:'__me'}))))
+        if(m.autoVid===v.id&&!m.done&&m.autoDate&&!ids.includes(m.id))await mDelRaw(m.id,m._who==='__me'?null:m._who);
+    }
+  }catch(e){console.log('auto',e)}finally{autoBusy=false}
+}
+async function getM(id,sid){if(!T.on)return S.meetings.find(m=>m.id===id)||null;try{const g=await T.db.doc('tm/'+sid+'/meetings/'+id).get();return g.exists?{...g.data(),id}:null}catch(e){return (T.members[sid]?.meetings||[]).find(m=>m.id===id)||null}}
+const mPutRaw=(o,sid)=>T.on?T.db.doc('tm/'+sid+'/meetings/'+o.id).set(o):store.put('meetings',o);
+const mDelRaw=(id,sid)=>T.on?T.db.doc('tm/'+sid+'/meetings/'+id).delete():store.del('meetings',id);
+// przegląd olejowy wykonany – nowy cykl liczony od bieżącego przebiegu
+async function oilDone(vid,km){const v=getV(vid);if(!v||!v.oilEvery)return;km=Math.round(km||lastKm(vid));if(km<=(Number(v.oilLast)||0))return;try{await store.put('vehicles',{...v,oilLast:km});toast('Następny przegląd olejowy przy '+num(km+v.oilEvery)+' km')}catch(e){console.log(e)}}
 let pinMem={};
 function getPin(vid){if(!vid)return null;try{const own=localStorage.getItem('fm.pin.'+vid);if(own)return own;if(vid.startsWith('v_')){const o=vid.slice(2);return localStorage.getItem('fm.pin.'+o)||(o==='main'?localStorage.getItem('fm.pin'):null)}return null}catch(e){return pinMem[vid]||null}}
 function setPin(vid,v){try{localStorage.setItem('fm.pin.'+vid,v);return true}catch(e){pinMem[vid]=v;return false}}
@@ -1062,6 +1145,7 @@ $('mForm').addEventListener('submit',async e=>{
   const old=mEdit?listFor(from).find(m=>m.id===mEdit):null,mine=listFor(target);
   const vSel=$('mVeh').value,vObj=vSel==='__p'?{id:'',plate:$('mVeh').dataset.plate}:getV(vSel);
   const o={vid:vObj?.id||'',plate:vObj?.plate||'',id:mEdit||uid(),client:$('mCli').value.trim(),date:$('mDate').value,time:$('mTime').value,dur:Number($('mDur').value),contact:$('mTel').value.trim(),place:$('mPlace').value.trim(),city:$('mCity').value.trim(),topic:$('mTopic').value.trim(),note:$('mNote').value.trim(),done:old?.done||false,by:old?.by||(T.on?T.me:'')};
+  if(old?.auto){o.auto=old.auto;o.autoVid=old.autoVid;o.autoDate=old.autoDate&&old.date===o.date}
   const err=[];if(!o.client)err.push('podaj klienta');if(!o.date)err.push('podaj datę');if(!o.time)err.push('podaj godzinę');
   if(err.length){$('mErr').textContent='Popraw: '+err.join(', ')+'.';return}
   const vb=o.plate&&vehBusy(o.plate,o.date,o.time,o.dur,o.id);
@@ -1073,8 +1157,8 @@ $('mForm').addEventListener('submit',async e=>{
   try{await mPut(o,target);if(was&&T.on&&from!==target)await mDelete(o.id,from);wk0=monday(parseD(o.date));closeM();renderM();toast((was?'Zmieniono spotkanie':'Dodano: '+o.client+', '+fmtD(o.date)+' '+o.time)+(T.on&&target!==T.me?' – dla: '+memberName(target):''))}
   catch(x){console.log(x);$('mErr').textContent=x?.code==='invalid_argument'?'Nie masz uprawnień do dopisywania – poproś właściciela o dostęp „Contributor” lub wyższy.':'Nie udało się zapisać. Spróbuj ponownie.'}
 });
-$('mDone').addEventListener('click',async()=>{const m=listFor(mOwner||T.me).find(x=>x.id===mEdit);if(!m)return;try{await mPut({...m,done:!m.done},mOwner);closeM();toast(m.done?'Przywrócono spotkanie':'Oznaczono jako odbyte')}catch(_){toast('Nie udało się zapisać zmiany')}});
-$('mDel').addEventListener('click',async()=>{const sid=mOwner,m=listFor(sid||T.me).find(x=>x.id===mEdit);if(!m)return;try{await mDelete(m.id,sid);closeM();toast('Usunięto spotkanie: '+m.client,()=>mPut(m,sid))}catch(_){toast('Nie udało się usunąć')}});
+$('mDone').addEventListener('click',async()=>{const m=listFor(mOwner||T.me).find(x=>x.id===mEdit);if(!m)return;try{await mPut({...m,done:!m.done},mOwner);if(!m.done&&m.auto==='oil')oilDone(m.autoVid);closeM();toast(m.done?'Przywrócono spotkanie':'Oznaczono jako odbyte')}catch(_){toast('Nie udało się zapisać zmiany')}});
+$('mDel').addEventListener('click',async()=>{const sid=mOwner,m=listFor(sid||T.me).find(x=>x.id===mEdit);if(!m)return;try{await mDelete(m.id,sid);if(m.auto){const v=getV(m.autoVid);if(v)store.put('vehicles',{...v,autoSkip:[...(v.autoSkip||[]),m.id].slice(-30)}).catch(()=>{})}closeM();toast('Usunięto spotkanie: '+m.client,()=>mPut(m,sid))}catch(_){toast('Nie udało się usunąć')}});
 const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 const overlap=(a,b)=>mins(a.time)<mins(b.time)+b.dur&&mins(b.time)<mins(a.time)+(a.dur||60);
 $('mCancel').addEventListener('click',closeM);
@@ -1228,7 +1312,7 @@ function renderP(){
   $('dNew').hidden=false;
   $('dList').innerHTML=ds.length?ds.map(d=>item(d,cd&&d.id===cd.id,d.name||'Bez nazwiska',[d.mpk?'MPK '+d.mpk:'brak MPK'],'d')).join(''):'<div class="empty">Brak pracowników. Dodaj imię i nazwisko z MPK.</div>';
   }
-  $('vList').innerHTML=vs.length?vs.map(v=>item(v,cv&&v.id===cv.id,v.plate||'Pojazd bez numeru',[[v.car,v.fuel||'ON',v.card?'karta •••• '+v.card:''].filter(Boolean).join(' · '),'Przebieg: '+(lastKm(v.id)?num(lastKm(v.id))+' km'+(v.kmDate?' · z tankowania '+fmtD(v.kmDate):''):'—'),inspInfo(v)||'Brak terminu przeglądu',getPin(v.id)?'PIN zapisany na tym urządzeniu':'brak PIN-u na tym urządzeniu'],'v').replace('<div class="acts">','<div class="docs"><button type="button" data-vpf="'+esc(v.id)+'">Tankowania ('+S.refuels.filter(x=>vidOf(x)===v.id).length+')</button><button type="button" data-vpr="'+esc(v.id)+'">Naprawy ('+S.repairs.filter(x=>x.vid===v.id).length+')</button></div><div class="docs">'+Object.keys(ATT).map(k=>(v.att?.[k]?.length?'<button type="button" data-doc="'+esc(v.id)+':'+k+'">'+esc(ATT[k])+' ('+v.att[k].length+')</button>':'<span class="d">'+esc(ATT[k])+': brak zdjęć</span>')).join('')+'</div><div class="acts">')).join(''):'<div class="empty">Brak pojazdów. Dodaj numer rejestracyjny, rodzaj paliwa i kartę flotową z PIN-em.</div>';
+  $('vList').innerHTML=vs.length?vs.map(v=>item(v,cv&&v.id===cv.id,v.plate||'Pojazd bez numeru',[[v.car,v.fuel||'ON',v.card?'karta •••• '+v.card:''].filter(Boolean).join(' · '),'Przebieg: '+(lastKm(v.id)?num(lastKm(v.id))+' km'+(v.kmDate?' · z tankowania '+fmtD(v.kmDate):''):'—'),inspInfo(v)||'Brak terminu przeglądu',oilInfo(v),v.aso?.name?'ASO: '+[v.aso.name,v.aso.city].filter(Boolean).join(', '):'',getPin(v.id)?'PIN zapisany na tym urządzeniu':'brak PIN-u na tym urządzeniu'],'v').replace('<div class="acts">','<div class="docs"><button type="button" data-vpf="'+esc(v.id)+'">Tankowania ('+S.refuels.filter(x=>vidOf(x)===v.id).length+')</button><button type="button" data-vpr="'+esc(v.id)+'">Naprawy ('+S.repairs.filter(x=>x.vid===v.id).length+')</button></div><div class="docs">'+Object.keys(ATT).map(k=>(v.att?.[k]?.length?'<button type="button" data-doc="'+esc(v.id)+':'+k+'">'+esc(ATT[k])+' ('+v.att[k].length+')</button>':'<span class="d">'+esc(ATT[k])+': brak zdjęć</span>')).join('')+'</div><div class="acts">')).join(''):'<div class="empty">Brak pojazdów. Dodaj numer rejestracyjny, rodzaj paliwa i kartę flotową z PIN-em.</div>';
 }
 let dEdit=null,vEdit=null,pFocus=null;
 function openD(d){dEdit=d?d.id:null;pFocus=document.activeElement;$('dForm').reset();$('dErr').textContent='';$('dTitle').textContent=d?'Edycja pracownika':'Nowy pracownik';if(d){$('dName').value=d.name||'';$('dMpk').value=d.mpk||''}
@@ -1239,6 +1323,8 @@ function closeD(){$('dDlg').hidden=true;$('dForm').reset();dEdit=null;pFocus?.fo
 function openV(v){
   vEdit=v?v.id:null;pFocus=document.activeElement;$('vForm').reset();$('vErr').textContent='';$('vTitle').textContent=v?'Edycja pojazdu':'Nowy pojazd';
   if(v){$('vPlate').value=v.plate||'';$('vCar').value=v.car||'';$('vFuel').value=v.fuel||'ON';$('vKm0').value=lastKm(v.id)||'';$('vCard').value=v.card||'';$('vInsp').value=v.insp||''}
+  $('vOilEvery').value=v?.oilEvery||'';$('vOilLast').value=v?.oilLast??'';$('vAsoName').value=v?.aso?.name||'';$('vAsoCity').value=v?.aso?.city||'';$('vAsoPlace').value=v?.aso?.place||'';$('vAsoTel').value=v?.aso?.tel||'';
+  $('vKeepL').hidden=!T.on;if(T.on){$('vKeep').innerHTML='<option value="">'+esc('Administrator ('+(defKeeper()?memberName(defKeeper()):'—')+')')+'</option>'+S.staff.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');$('vKeep').value=v?.keeper&&S.staff.some(x=>x.id===v.keeper)?v.keeper:''}
   vAtt={reg:[...(v?.att?.reg||[])],pol:[...(v?.att?.pol||[])]};vAdded=[];vRemoved=[];renderVAtt();
   const has=v&&getPin(v.id);$('vPinDel').hidden=!has;
   $('vPinHint').textContent=has?'PIN jest zapisany na tym urządzeniu – zostaw pole puste, aby go nie zmieniać.':'PIN zostaje tylko w tej przeglądarce, nie trafia na inne urządzenia.';
@@ -1294,7 +1380,11 @@ $('vForm').addEventListener('submit',async e=>{
   if(card&&!/^\d{4}$/.test(card)){$('vErr').textContent='Podaj tylko 4 ostatnie cyfry karty (nie cały numer).';return}
   if(pin&&!/^\d{4,8}$/.test(pin)){$('vErr').textContent='PIN to 4–8 cyfr.';return}
   const old=vEdit?getV(vEdit):null,kmIn=Number($('vKm0').value)||0,hasR=old&&S.refuels.some(x=>vidOf(x)===old.id);
-  const v={id:vEdit||uid(),plate:$('vPlate').value.trim().toUpperCase(),car:$('vCar').value.trim(),fuel:$('vFuel').value,km0:hasR?(Number(old.km0)||0):kmIn,km:kmIn,kmDate:kmIn===Number(old?.km)?(old?.kmDate||null):null,card,insp:$('vInsp').value||''};
+  const v={id:vEdit||uid(),plate:$('vPlate').value.trim().toUpperCase(),car:$('vCar').value.trim(),fuel:$('vFuel').value,km0:hasR?(Number(old.km0)||0):kmIn,km:kmIn,kmDate:kmIn===Number(old?.km)?(old?.kmDate||null):null,card,insp:$('vInsp').value||'',
+    oilEvery:Math.round(Number($('vOilEvery').value)||0)||null,oilLast:$('vOilLast').value===''?null:Math.round(Number($('vOilLast').value)),
+    aso:{name:$('vAsoName').value.trim(),city:$('vAsoCity').value.trim(),place:$('vAsoPlace').value.trim(),tel:$('vAsoTel').value.trim()},
+    keeper:T.on?($('vKeep').value||null):null,autoSkip:old?.autoSkip||[]};
+  if(v.oilEvery&&v.oilLast==null)v.oilLast=kmIn||lastKm(v.id)||0;
   if(!v.plate&&!v.car){$('vErr').textContent='Podaj numer rejestracyjny albo nazwę pojazdu.';return}
   if(vBusy){$('vErr').textContent='Poczekaj, aż zdjęcia się zapiszą.';return}
   v.att={reg:vAtt.reg,pol:vAtt.pol};
@@ -1346,14 +1436,14 @@ function renderVP(){
   $('vpFList').innerHTML=rf.length?'<div class="vpl">'+rf.slice().reverse().map(x=>'<div class="vpi"><div><div class="t">'+esc(fmtD(x.date))+' · '+esc(num(x.km))+' km</div><div class="m">'+esc([whoOf(x),x.full?'do pełna':'',x.wash?'myjnia':'',x.note].filter(Boolean).join(' · '))+'</div></div><div class="r"><b>'+(x.l>0?esc(num(x.l,2))+' l':'—')+'</b>'+(c[x.id]!=null?'<div class="m">'+esc(num(c[x.id],1))+' l/100</div>':'')+'</div>'+(x.att?.length?'<div class="acts"><button type="button" data-vpk="'+esc(x.id)+'">Kwit ('+x.att.length+')</button></div>':'')+'</div>').join('')+'</div>':'<div class="empty">Brak tankowań tego pojazdu.</div>';
   // naprawy
   const sum=rr.reduce((a,x)=>a+(Number(x.cost)||0),0);
-  $('vpRList').innerHTML=rr.length?(sum>0?'<p class="hint">Koszt napraw razem: <b>'+esc(num(sum,2))+' zł</b></p>':'')+'<div class="vpl">'+rr.map(x=>'<div class="vpi"><div><div class="t">'+esc(fmtD(x.date))+(x.km?' · '+esc(num(x.km))+' km':'')+'</div><div>'+esc(x.desc||'')+'</div><div class="m">'+esc([x.shop,whoOf({did:x.by})?'wpisał: '+whoOf({did:x.by}):''].filter(Boolean).join(' · '))+'</div></div><div class="r"><b>'+esc(money(Number(x.cost)))+'</b></div>'+(x.att?.length?'<div class="thumbs">'+x.att.map((a,i)=>'<div class="th"><button type="button" class="v" data-rvw="'+esc(x.id)+':'+i+'" aria-label="Zdjęcie '+(i+1)+'"><img alt="" data-a="'+esc(JSON.stringify(a))+'"></button></div>').join('')+'</div>':'')+'<div class="acts"><button type="button" data-re="'+esc(x.id)+'">Edytuj</button><button type="button" data-rx="'+esc(x.id)+'">Usuń</button></div></div>').join('')+'</div>':'<div class="empty">Brak zapisanych napraw. Dodaj pierwszą – możesz dołączyć zdjęcie faktury.</div>';
+  $('vpRList').innerHTML=rr.length?(sum>0?'<p class="hint">Koszt napraw razem: <b>'+esc(num(sum,2))+' zł</b></p>':'')+'<div class="vpl">'+rr.map(x=>'<div class="vpi"><div><div class="t">'+esc(fmtD(x.date))+(x.km?' · '+esc(num(x.km))+' km':'')+'</div><div>'+esc(x.desc||'')+'</div><div class="m">'+esc([x.oil?'wymiana oleju':'',x.shop,whoOf({did:x.by})?'wpisał: '+whoOf({did:x.by}):''].filter(Boolean).join(' · '))+'</div></div><div class="r"><b>'+esc(money(Number(x.cost)))+'</b></div>'+(x.att?.length?'<div class="thumbs">'+x.att.map((a,i)=>'<div class="th"><button type="button" class="v" data-rvw="'+esc(x.id)+':'+i+'" aria-label="Zdjęcie '+(i+1)+'"><img alt="" data-a="'+esc(JSON.stringify(a))+'"></button></div>').join('')+'</div>':'')+'<div class="acts"><button type="button" data-re="'+esc(x.id)+'">Edytuj</button><button type="button" data-rx="'+esc(x.id)+'">Usuń</button></div></div>').join('')+'</div>':'<div class="empty">Brak zapisanych napraw. Dodaj pierwszą – możesz dołączyć zdjęcie faktury.</div>';
   fillImgs($('vpRList'));
   $('vpRNew').hidden=!$('vpRForm').hidden;
 }
 function openRF(x){
   rEdit=x?x.id:null;rAtt=(x?.att||[]).slice();rAdded=[];rRemoved=[];rBusy=0;
   $('vpRFT').textContent=x?'Edycja naprawy':'Nowa naprawa';$('rErr').textContent='';
-  $('rDate').value=x?.date||today();$('rKm').value=x?.km||lastKm(vp.vid)||'';$('rDesc').value=x?.desc||'';$('rShop').value=x?.shop||'';$('rCost').value=x?.cost||'';
+  $('rDate').value=x?.date||today();$('rKm').value=x?.km||lastKm(vp.vid)||'';$('rDesc').value=x?.desc||'';$('rShop').value=x?.shop||'';$('rCost').value=x?.cost||'';$('rOil').checked=!!x?.oil;
   $('vpRForm').hidden=false;$('vpRNew').hidden=true;renderRAtt();$('rDesc').focus();
 }
 function closeRF(keep){if(!keep)for(const a of rAdded)dropAtt(a);rAdded=[];rRemoved=[];rAtt=[];rEdit=null;$('vpRForm').hidden=true;$('vpRNew').hidden=false}
@@ -1377,9 +1467,9 @@ $('vpForm').addEventListener('submit',async e=>{
   if(!$('rDate').value){$('rErr').textContent='Podaj datę naprawy.';return}
   if(!desc){$('rErr').textContent='Opisz, co naprawiono.';$('rDesc').focus();return}
   const old=rEdit&&S.repairs.find(x=>x.id===rEdit);
-  const o={...(old||{}),id:rEdit||uid(),vid:vp.vid,date:$('rDate').value,km:km||null,desc,shop:$('rShop').value.trim(),cost:cost||null,att:rAtt.slice(),by:old?.by||T.me||null,at:old?.at||today()};
+  const o={...(old||{}),id:rEdit||uid(),vid:vp.vid,date:$('rDate').value,km:km||null,desc,shop:$('rShop').value.trim(),cost:cost||null,oil:$('rOil').checked,att:rAtt.slice(),by:old?.by||T.me||null,at:old?.at||today()};
   $('rSave').disabled=true;
-  try{await store.put('repairs',o);for(const a of rRemoved)dropAtt(a);rAdded=[];closeRF(true);toast(old?'Zapisano naprawę':'Dodano naprawę');renderVP()}
+  try{await store.put('repairs',o);if(o.oil&&!old?.oil)oilDone(o.vid,o.km);for(const a of rRemoved)dropAtt(a);rAdded=[];closeRF(true);toast(old?'Zapisano naprawę':'Dodano naprawę');renderVP()}
   catch(x){console.log(x);$('rErr').textContent='Nie udało się zapisać. Spróbuj ponownie.'}
   finally{$('rSave').disabled=false}
 });
@@ -1473,11 +1563,17 @@ function inspAlert(){
   if(!inspPending)return;
   if(T.on&&!T.me)return;
   if(!$('login').hidden||!$('inDlg').hidden)return;
-  const due=vehicles().map(v=>({v,i:inspInfo(v)})).filter(x=>x.i&&x.i.days<=7).sort((a,b)=>a.i.days-b.i.days);
-  if(!due.length){if(dataReady)inspPending=false;return} // dane już wczytane, nic do zgłoszenia
+  if(!dataReady)return;
+  const due=vehicles().map(v=>({v,i:inspInfo(v)})).filter(x=>x.i&&x.i.days<=14).sort((a,b)=>a.i.days-b.i.days);
+  const oil=vehicles().map(v=>({v,p:oilPlan(v)})).filter(x=>x.p&&(x.p.now>=x.p.trig||(x.p.date&&(parseD(x.p.date)-parseD(today()))/864e5<=14)));
+  syncAutoTasks();
+  if(!due.length&&!oil.length){inspPending=false;return}
   inspPending=false;
-  $('inList').innerHTML=due.map(({v,i})=>'<div class="inv'+(i.days<0?' late':'')+'"><b>'+esc(v.plate||v.car||'Pojazd')+'</b><em>'+esc(i.days<0?'po terminie '+(-i.days)+' dni':i.days===0?'dziś':i.days===1?'jutro':'za '+i.days+' dni')+'</em><span>'+esc([v.car,'przegląd do '+fmtD(v.insp)].filter(Boolean).join(' · '))+'</span></div>').join('');
-  $('inT').textContent=due.some(x=>x.i.days<0)?'Przegląd techniczny po terminie':'Zbliża się przegląd techniczny';
+  const when=d=>d<0?'po terminie '+(-d)+' dni':d===0?'dziś':d===1?'jutro':'za '+d+' dni';
+  $('inList').innerHTML=due.map(({v,i})=>'<div class="inv'+(i.days<0?' late':'')+'"><b>'+esc(v.plate||v.car||'Pojazd')+'</b><em>'+esc(when(i.days))+'</em><span>'+esc(['Przegląd techniczny do '+fmtD(v.insp),v.aso?.name].filter(Boolean).join(' · '))+'</span></div>').join('')
+    +oil.map(({v,p})=>'<div class="inv'+(p.left<=0?' late':'')+'"><b>'+esc(v.plate||v.car||'Pojazd')+'</b><em>'+esc(p.left>0?'za '+num(p.left)+' km':'przekroczony')+'</em><span>'+esc(['Przegląd olejowy przy '+num(p.next)+' km (teraz '+num(p.now)+' km)',p.date?'zadanie w terminarzu: '+fmtD(p.date):'',v.aso?.name].filter(Boolean).join(' · '))+'</span></div>').join('');
+  $('inT').textContent=due.some(x=>x.i.days<0)||oil.some(x=>x.p.left<=0)?'Przegląd po terminie':'Zbliżają się przeglądy';
+  $('inHint').textContent='Przeglądy techniczne w ciągu 14 dni i przeglądy olejowe na 3000 km przed terminem. Zadania są już w terminarzu.';
   $('inDlg').hidden=false;$('inOk').focus();
 }
 const closeIn=()=>{$('inDlg').hidden=true};
@@ -1492,7 +1588,7 @@ function applyTheme(t){document.documentElement.dataset.ui=t;try{localStorage.se
 $('themeBtn').addEventListener('click',()=>applyTheme(document.documentElement.dataset.ui==='light'?'dark':'light'));
 applyTheme(document.documentElement.dataset.ui==='light'?'light':'dark');
 
-function render(){setTimeout(inspAlert,0);fillSelects();renderCard();renderR();renderM();renderP();renderVP();kmHint()}
+function render(){setTimeout(inspAlert,0);setTimeout(syncAutoTasks,1500);fillSelects();renderCard();renderR();renderM();renderP();renderVP();kmHint()}
 
 addEventListener('claude:export',e=>{e.detail.setRows('#fList',sortedR(null).map(x=>({Data:fmtD(x.date),'Przebieg km':x.km,Litry:x.l,Paliwo:x.fuel,'Do pełna':x.full?'tak':'nie',Myjnia:x.wash?'tak':'nie',Notatka:x.note||''})));e.detail.setRows('#mList',myM().map(m=>({Data:fmtD(m.date),Godzina:m.time,Klient:m.client,Temat:m.topic||'',Miejsce:m.place||'',Kontakt:m.contact||'',Odbyte:m.done?'tak':'nie'})))});
 
